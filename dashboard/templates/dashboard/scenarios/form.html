@@ -1,0 +1,596 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block back_btn %}
+<a href="{% url 'dashboard:scenarios' %}" class="topbar-back-btn">
+  <i class="fa-solid fa-arrow-left text-sm"></i>
+</a>
+{% endblock %}
+{% block page_title %}{{ action }}{% endblock %}
+
+{% block header_actions %}{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h1 class="text-base font-semibold text-slate-800">{{ obj|default:"新增" }}</h1>
+      <p class="text-xs text-slate-500">填写应用场景信息</p>
+    </div>
+    <button type="submit" form="scenarioForm" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+      <i class="fa-solid fa-check"></i> 保存
+    </button>
+  </div>
+
+  <form method="post" id="scenarioForm">
+    {% csrf_token %}
+
+    <!-- 场景图片 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-image text-slate-400"></i> 场景图片
+      </h2>
+      <div class="image-upload-row">
+        <div id="imagePreviews" class="image-previews">
+          {% if image_url %}
+          <div class="image-preview-item">
+            <img src="{{ image_url }}" alt="场景图片" onerror="console.log('Image load failed:', '{{ image_url }}')">
+            <button type="button" class="delete-btn" onclick="removeImage()">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          {% endif %}
+        </div>
+        <label class="upload-area" id="uploadArea">
+          <input type="file" accept="image/*" class="hidden" id="imgInput">
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <div class="upload-text">上传</div>
+        </label>
+      </div>
+      <input type="hidden" name="image" id="imageField" value="{{ image_url|default:'' }}">
+    </div>
+
+    <!-- 排序 & 状态 -->
+    <div class="px-6 py-5 border-b border-slate-100 flex items-center gap-6">
+      <div>
+        <label class="block text-xs text-slate-500 mb-1.5">排序优先级</label>
+        <input type="number" name="order" value="{{ obj.order|default:0 }}"
+          class="w-24 px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+      </div>
+      <label class="flex items-center gap-2 cursor-pointer mt-5">
+        <input type="checkbox" name="is_active" value="on" {% if obj.is_active|default:True %}checked{% endif %}
+          class="w-4 h-4 accent-blue-600">
+        <span class="text-sm text-slate-700">启用（在前台显示）</span>
+      </label>
+    </div>
+
+    <!-- 场景内容（English） -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-globe text-slate-400"></i> 场景名称 / 描述（English）
+      </h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">场景名称 <span class="text-red-500">*</span></label>
+          <input type="text" name="title_en" value="{{ trans.en.title|default:'' }}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="e.g. Indoor Advertising" required>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">场景描述</label>
+          <textarea name="description_en"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            rows="3"
+            placeholder="e.g. Ideal solution for indoor advertising displays and signage.">{{ trans.en.description|default:'' }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 概览描述 (long_desc) -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-file-lines text-slate-400"></i> 概览描述
+      </h2>
+      <textarea name="long_desc"
+        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+        rows="3"
+        placeholder="简短的概览描述，显示在详情页顶部">{{ obj.long_desc|default:'' }}</textarea>
+    </div>
+
+    <!-- 详细介绍 (detail) -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-slate-400"></i> 详细介绍
+      </h2>
+      <textarea name="detail"
+        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+        rows="5"
+        placeholder="详细的产品介绍，支持多段落">{{ obj.detail|default:'' }}</textarea>
+    </div>
+
+    <!-- 图册 (gallery) -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-images text-slate-400"></i> 图册
+      </h2>
+      <div class="gallery-upload-row">
+        <div id="galleryPreview" class="gallery-previews">
+          {% if gallery_full %}
+            {% for img in gallery_full %}
+            <div class="gallery-preview-item">
+              <img src="{{ img }}" alt="Gallery" onerror="console.log('Gallery image load failed:', '{{ img }}')">
+              <button type="button" class="delete-btn" onclick="removeGalleryImage({{ forloop.counter0 }})">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+        <label class="upload-area" id="galleryUploadArea">
+          <input type="file" accept="image/*" class="hidden" id="galleryInput" multiple>
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <div class="upload-text">上传图片（可多选）</div>
+        </label>
+      </div>
+      <input type="hidden" name="gallery" id="galleryField" value="{{ obj.gallery|default:"[]"|safe }}">
+      <p class="text-xs text-slate-500 mt-1.5">上传后在详情页"Application Gallery"区域显示</p>
+    </div>
+
+    <!-- 推荐产品 -->
+    <div class="px-6 py-5">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-box-open text-slate-400"></i> 推荐产品
+      </h2>
+      <div id="selectedProducts" class="selected-products-grid"></div>
+    </div>
+
+    <!-- 产品选择弹窗 -->
+    <div id="productPicker" class="product-picker-overlay" style="display:none" onclick="if(event.target===this)hidePicker()">
+      <div class="product-picker-modal">
+        <div class="picker-header">
+          <h3 class="picker-title">选择推荐产品</h3>
+          <button type="button" onclick="hidePicker()" class="picker-close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="picker-search">
+          <input type="text" id="productSearch" placeholder="搜索产品..." class="picker-search-input"
+            oninput="filterProducts(this.value)">
+        </div>
+        <div class="picker-list" id="pickerList">
+          {% for p, thumb, pname in all_products %}
+          <label class="picker-item" data-id="{{ p.id }}">
+            <input type="checkbox" value="{{ p.id }}"
+              {% if p.id in selected_products %}checked{% endif %}
+              onchange="toggleProduct(this)">
+            <span class="picker-item-name">{{ pname }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="picker-footer">
+          <span id="pickerCount" class="picker-count">已选 <strong>0</strong> 个</span>
+          <button type="button" onclick="hidePicker()" class="picker-confirm-btn">确定</button>
+        </div>
+      </div>
+    </div>
+
+  </form>
+</div>
+
+<style>
+/* 图片上传区域 - 横向布局 */
+.image-upload-row,
+.gallery-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+.image-previews,
+.gallery-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.image-preview-item,
+.gallery-preview-item {
+  position: relative;
+  width: 120px;
+  height: 90px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  flex-shrink: 0;
+}
+.image-preview-item img,
+.gallery-preview-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-preview-item .delete-btn,
+.gallery-preview-item .delete-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.image-preview-item:hover .delete-btn,
+.gallery-preview-item:hover .delete-btn { opacity: 1; }
+
+/* 上传按钮 */
+.upload-area {
+  width: 120px;
+  height: 90px;
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.upload-area:hover { border-color: #2563eb; background: #f0f5ff; }
+.upload-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: #fff; border: 2px solid #e5e7eb;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
+}
+.upload-icon i { font-size: 14px; color: #9ca3af; transition: color 0.15s; }
+.upload-area:hover .upload-icon i { color: #2563eb; }
+.upload-text { font-size: 12px; font-weight: 500; color: #6b7280; }
+.upload-area:hover .upload-text { color: #2563eb; }
+
+/* 推荐产品区域 */
+.selected-products-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 60px;
+}
+.product-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  max-width: 200px;
+}
+.product-card-thumb {
+  width: 36px; height: 36px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid #e5e7eb;
+  flex-shrink: 0;
+}
+.product-card-thumb-placeholder {
+  width: 36px; height: 36px;
+  border-radius: 6px;
+  background: #e5e7eb;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: #9ca3af;
+  flex-shrink: 0;
+}
+.product-card-info { flex: 1; min-width: 0; }
+.product-card-name {
+  font-size: 12px; font-weight: 500; color: #374151;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.product-card-remove {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(0,0,0,0.06);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; color: #9ca3af;
+  flex-shrink: 0; transition: all 0.15s;
+}
+.product-card-remove:hover { background: #fee2e2; color: #ef4444; }
+
+.add-product-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 100px;
+  height: 60px;
+  padding: 8px 12px;
+  background: #f9fafb;
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  color: #6b7280;
+  font-size: 11px;
+}
+.add-product-card:hover {
+  border-color: #4f46e5;
+  color: #4f46e5;
+  background: #eef2ff;
+}
+.add-product-card i { font-size: 16px; }
+
+/* 产品选择弹窗 */
+.product-picker-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000;
+}
+.product-picker-modal {
+  width: 480px; max-height: 70vh;
+  background: #fff; border-radius: 12px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.picker-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.picker-title { font-size: 15px; font-weight: 600; color: #1e1e2f; }
+.picker-close {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: none; border: none; cursor: pointer;
+  color: #9ca3af; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.picker-close:hover { background: #f3f4f6; color: #374151; }
+.picker-search { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; }
+.picker-search-input {
+  width: 100%; padding: 8px 12px;
+  border: 1px solid #e5e7eb; border-radius: 8px;
+  font-size: 13px; outline: none; transition: border-color 0.15s;
+}
+.picker-search-input:focus { border-color: #4f46e5; }
+.picker-list { flex: 1; overflow-y: auto; padding: 8px; }
+.picker-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px;
+  cursor: pointer; transition: background 0.15s;
+}
+.picker-item:hover { background: #f9fafb; }
+.picker-item input[type=checkbox] {
+  width: 16px; height: 16px; accent-color: #4f46e5; cursor: pointer;
+}
+.picker-item-name { font-size: 13px; color: #374151; }
+.picker-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px;
+  border-top: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+.picker-count { font-size: 13px; color: #6b7280; }
+.picker-count strong { color: #4f46e5; }
+.picker-confirm-btn {
+  padding: 8px 20px;
+  background: #4f46e5; color: #fff;
+  border: none; border-radius: 8px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: background 0.15s;
+}
+.picker-confirm-btn:hover { background: #4338ca; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentImage = '{{ image_url|default:"" }}';
+
+function renderImage() {
+  const container = document.getElementById('imagePreviews');
+  const field = document.getElementById('imageField');
+  if (currentImage) {
+    container.innerHTML = `
+      <div class="image-preview-item">
+        <img src="${currentImage}" alt="场景图片">
+        <button type="button" class="delete-btn" onclick="removeImage()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>`;
+    field.value = currentImage;
+  } else {
+    container.innerHTML = '';
+    field.value = '';
+  }
+}
+
+function removeImage() {
+  currentImage = '';
+  renderImage();
+}
+
+document.getElementById('imgInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('image', file);
+  formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+  try {
+    const res = await fetch('/manage/upload/image/', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.url) { currentImage = data.url; renderImage(); }
+  } catch(err) { alert('上传失败: ' + err.message); }
+  this.value = '';
+});
+
+renderImage();
+
+// ========= 推荐产品 =========
+let selectedProducts = {{ selected_products|default:"[]" }};
+
+const allProducts = [
+  {% for p, thumb, pname in all_products %}
+  { id: {{ p.id }}, name: '{{ pname|escapejs }}', thumb: {% if thumb %}'{{ thumb }}'{% else %}null{% endif %} },
+  {% endfor %}
+];
+
+function renderSelectedProducts() {
+  const grid = document.getElementById('selectedProducts');
+  const checked = allProducts.filter(p => selectedProducts.includes(p.id));
+  
+  // 始终显示网格，包含已选产品 + 添加按钮
+  grid.style.display = 'flex';
+  
+  // 构建已选产品卡片 HTML
+  const selectedHTML = checked.map(p => `
+    <div class="product-card">
+      ${p.thumb
+        ? `<img src="${p.thumb}" class="product-card-thumb" alt="">`
+        : `<div class="product-card-thumb-placeholder"><i class="fa-solid fa-image"></i></div>`
+      }
+      <div class="product-card-info">
+        <div class="product-card-name" title="${p.name}">${p.name}</div>
+      </div>
+      <button type="button" class="product-card-remove" onclick="removeProduct(${p.id})">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  `).join('');
+  
+  // 添加按钮始终显示
+  const addButtonHTML = `
+    <div class="add-product-card" onclick="showPicker()">
+      <i class="fa-solid fa-plus"></i>
+      <span>${checked.length === 0 ? '添加推荐产品' : '继续添加'}</span>
+    </div>
+  `;
+  
+  grid.innerHTML = selectedHTML + addButtonHTML;
+  
+  updatePickerCount();
+  // 立即同步到隐藏字段
+  syncProductInputs();
+}
+
+function removeProduct(id) {
+  selectedProducts = selectedProducts.filter(p => p !== id);
+  renderSelectedProducts();
+}
+
+function showPicker() {
+  document.getElementById('productPicker').style.display = 'flex';
+  document.querySelectorAll('#pickerList .picker-item').forEach(item => {
+    const id = parseInt(item.dataset.id);
+    item.querySelector('input').checked = selectedProducts.includes(id);
+  });
+  updatePickerCount();
+}
+
+function hidePicker() {
+  renderSelectedProducts();
+  document.getElementById('productPicker').style.display = 'none';
+}
+
+function toggleProduct(checkbox) {
+  const id = parseInt(checkbox.value);
+  if (checkbox.checked) {
+    if (!selectedProducts.includes(id)) selectedProducts.push(id);
+  } else {
+    selectedProducts = selectedProducts.filter(p => p !== id);
+  }
+  updatePickerCount();
+  // 立即同步到隐藏字段
+  syncProductInputs();
+}
+
+function updatePickerCount() {
+  document.getElementById('pickerCount').innerHTML =
+    `已选 <strong>${selectedProducts.length}</strong> 个`;
+}
+
+function filterProducts(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('#pickerList .picker-item').forEach(item => {
+    const name = item.querySelector('.picker-item-name').textContent.toLowerCase();
+    item.style.display = name.includes(q) ? 'flex' : 'none';
+  });
+}
+
+// ========= 图册上传 =========
+let galleryImages = {{ gallery_full|default:"[]"|safe }};
+
+function renderGallery() {
+  const container = document.getElementById('galleryPreview');
+  const field = document.getElementById('galleryField');
+  container.innerHTML = galleryImages.map((url, i) => `
+    <div class="gallery-preview-item">
+      <img src="${url}" alt="Gallery ${i+1}">
+      <button type="button" class="delete-btn" onclick="removeGalleryImage(${i})">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  `).join('');
+  field.value = JSON.stringify(galleryImages);
+}
+
+function removeGalleryImage(index) {
+  galleryImages.splice(index, 1);
+  renderGallery();
+}
+
+document.getElementById('galleryInput').addEventListener('change', async function(e) {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  try {
+    for (const file of files) {
+      const singleForm = new FormData();
+      singleForm.append('image', file);
+      singleForm.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+      const res = await fetch('/manage/upload/image/', { method: 'POST', body: singleForm });
+      const data = await res.json();
+      if (data.url) galleryImages.push(data.url);
+    }
+    renderGallery();
+  } catch(err) { alert('上传失败: ' + err.message); }
+  this.value = '';
+});
+
+renderGallery();
+renderSelectedProducts();
+
+// 同步选中的推荐产品到隐藏字段
+function syncProductInputs() {
+  const form = document.getElementById('scenarioForm');
+  // 移除之前添加的隐藏字段
+  form.querySelectorAll('input[name="products"]').forEach(el => el.remove());
+  // 为每个选中的产品ID添加一个隐藏input
+  selectedProducts.forEach(id => {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'products';
+    input.value = id;
+    form.appendChild(input);
+  });
+  // 调试：显示当前选中的产品数量
+  console.log('Synced products to form:', selectedProducts);
+}
+
+// 表单提交前，将选中的推荐产品ID添加到表单中
+document.getElementById('scenarioForm').addEventListener('submit', function(e) {
+  syncProductInputs();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,569 @@
+{% extends 'dashboard/base.html' %}
+{% load dashboard_extras %}
+{% block title %}About 管理{% endblock %}
+{% block page_title %}About 管理{% endblock %}
+
+{% block header_actions %}
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="about-tabs">
+    <button class="about-tab active" data-tab="milestones">
+      <i class="fa-solid fa-clock-rotate-left"></i> 里程碑
+    </button>
+    <button class="about-tab" data-tab="team">
+      <i class="fa-solid fa-users"></i> 团队成员
+    </button>
+    <button class="about-tab" data-tab="stats">
+      <i class="fa-solid fa-chart-simple"></i> 统计
+    </button>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Tab 1: 里程碑
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div id="tab-milestones" class="tab-panel active">
+  <div class="card">
+    <div class="toolbar">
+      <span class="toolbar-title">里程碑列表（共 <strong>{{ milestones|length }}</strong> 条）</span>
+      <button class="btn-primary" onclick="openMilestoneModal()">
+        <i class="fa-solid fa-plus"></i> 新增里程碑
+      </button>
+    </div>
+
+    {% if messages %}
+      {% for msg in messages %}
+        {% if msg.tags == 'success' %}
+        <div class="msg msg-success mb-4">
+          <i class="fa-solid fa-check-circle"></i> {{ msg }}
+          <button class="close" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:80px">年份</th>
+          <th>标题</th>
+          <th>描述</th>
+          <th style="width:60px">排序</th>
+          <th style="width:100px">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in milestones %}
+        <tr>
+          <td class="font-bold">{{ m.year }}</td>
+          <td>{{ m.title }}</td>
+          <td class="text-slate-500 text-sm truncate max-w-xs">{{ m.description|default:'—' }}</td>
+          <td>{{ m.order }}</td>
+          <td class="space-x-2">
+            <button class="btn btn-secondary btn-sm" onclick="openMilestoneModal({{ m.id }}, '{{ m.year }}', '{{ m.title|escapejs }}', '{{ m.description|escapejs }}', {{ m.order }})">编辑</button>
+            <form method="POST" action="{% url 'dashboard:about_tabs' %}" class="inline" onsubmit="return confirm('确认删除？')">
+              {% csrf_token %}
+              <input type="hidden" name="_action" value="milestone_delete">
+              <input type="hidden" name="pk" value="{{ m.id }}">
+              <button class="btn btn-danger btn-sm">删除</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5" class="text-center text-slate-400 py-8">暂无里程碑，添加第一条吧</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Tab 2: 团队成员
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div id="tab-team" class="tab-panel">
+  <div class="card">
+    <div class="toolbar">
+      <span class="toolbar-title">团队成员列表（共 <strong>{{ members|length }}</strong> 人）</span>
+      <button class="btn-primary" onclick="openTeamModal()">
+        <i class="fa-solid fa-plus"></i> 新增成员
+      </button>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:70px">头像</th>
+          <th>姓名</th>
+          <th>职位</th>
+          <th>简介</th>
+          <th style="width:60px">排序</th>
+          <th style="width:60px">显示</th>
+          <th style="width:100px">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td>
+            {% if m.avatar %}
+              <img src="{{ m.avatar.url }}" class="img-thumb">
+            {% else %}
+              <div class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 text-xs">无</div>
+            {% endif %}
+          </td>
+          <td>{{ m.name }}</td>
+          <td>{{ m.role_custom|default:m.get_role_display }}</td>
+          <td class="text-slate-500 text-sm truncate max-w-xs">{{ m.bio|default:'—' }}</td>
+          <td>{{ m.order }}</td>
+          <td>
+            {% if m.is_active %}
+              <span class="status status-active">是</span>
+            {% else %}
+              <span class="status status-inactive">否</span>
+            {% endif %}
+          </td>
+          <td class="space-x-2">
+            <button class="btn btn-secondary btn-sm" onclick="openTeamModal({{ m.id }}, '{{ m.name|escapejs }}', '{{ m.role }}', '{{ m.role_custom|escapejs }}', '{{ m.bio|escapejs }}', {{ m.order }}, {{ m.is_active|yesno:'true,false' }})">编辑</button>
+            <form method="POST" action="{% url 'dashboard:about_tabs' %}" class="inline" onsubmit="return confirm('确认删除？')">
+              {% csrf_token %}
+              <input type="hidden" name="_action" value="team_delete">
+              <input type="hidden" name="pk" value="{{ m.id }}">
+              <button class="btn btn-danger btn-sm">删除</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="7" class="text-center text-slate-400 py-8">暂无团队成员，添加第一位吧</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Tab 3: 统计
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div id="tab-stats" class="tab-panel">
+  <div class="card">
+    <div class="toolbar">
+      <span class="toolbar-title">统计数据列表（共 <strong>{{ stats|length }}</strong> 条）</span>
+      <button class="btn-primary" onclick="openStatModal()">
+        <i class="fa-solid fa-plus"></i> 新增统计
+      </button>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:100px">数值</th>
+          <th>标签</th>
+          <th style="width:100px">图标</th>
+          <th style="width:60px">排序</th>
+          <th style="width:60px">启用</th>
+          <th style="width:100px">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in stats %}
+        <tr>
+          <td class="font-bold text-lg">{{ s.value }}</td>
+          <td>{{ s.label }}</td>
+          <td><i class="fa-solid {{ s.icon }} text-indigo-500"></i> <span class="text-xs text-slate-400">{{ s.icon }}</span></td>
+          <td>{{ s.order }}</td>
+          <td>
+            {% if s.is_active %}
+              <span class="status status-active">是</span>
+            {% else %}
+              <span class="status status-inactive">否</span>
+            {% endif %}
+          </td>
+          <td class="space-x-2">
+            <button class="btn btn-secondary btn-sm" onclick="openStatModal({{ s.id }}, '{{ s.value|escapejs }}', '{{ s.label|escapejs }}', '{{ s.icon|escapejs }}', {{ s.order }}, {{ s.is_active|yesno:'true,false' }})">编辑</button>
+            <form method="POST" action="{% url 'dashboard:about_tabs' %}" class="inline" onsubmit="return confirm('确认删除？')">
+              {% csrf_token %}
+              <input type="hidden" name="_action" value="stat_delete">
+              <input type="hidden" name="pk" value="{{ s.id }}">
+              <button class="btn btn-danger btn-sm">删除</button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="text-center text-slate-400 py-8">暂无统计数据，添加第一条吧</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  模态框：里程碑
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div id="milestoneModal" class="modal" style="display:none">
+  <div class="modal-backdrop" onclick="closeMilestoneModal()"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="milestoneModalTitle">新增里程碑</h3>
+      <button class="modal-close" onclick="closeMilestoneModal()">×</button>
+    </div>
+    <form method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="_action" value="milestone_save">
+      <input type="hidden" name="pk" id="milestone-pk" value="">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">年份 *</label>
+          <input type="number" name="year" id="milestone-year" class="form-control" required value="2020" min="1990" max="2100">
+        </div>
+        <div class="form-group">
+          <label class="form-label">标题 *</label>
+          <input type="text" name="title" id="milestone-title" class="form-control" required placeholder="如：Company Founded">
+        </div>
+        <div class="form-group">
+          <label class="form-label">描述</label>
+          <textarea name="description" id="milestone-desc" class="form-control" rows="3" placeholder="简要描述该里程碑事件"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">排序</label>
+          <input type="number" name="order" id="milestone-order" class="form-control" value="0" min="0">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeMilestoneModal()">取消</button>
+        <button type="submit" class="btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  模态框：团队成员
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div id="teamModal" class="modal" style="display:none">
+  <div class="modal-backdrop" onclick="closeTeamModal()"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="teamModalTitle">新增团队成员</h3>
+      <button class="modal-close" onclick="closeTeamModal()">×</button>
+    </div>
+    <form method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="_action" value="team_save">
+      <input type="hidden" name="pk" id="team-pk" value="">
+      <div class="modal-body">
+        <!-- 头像 -->
+        <div class="form-group">
+          <label class="form-label">头像</label>
+          <div class="upload-area" id="teamAvatarArea" onclick="document.getElementById('team-avatar-file').click()">
+            <i class="fa-solid fa-user"></i>
+            <p>点击上传头像</p>
+            <input type="file" name="avatar" id="team-avatar-file" accept="image/*" onchange="previewTeamAvatar(event)" style="display:none">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">姓名 *</label>
+          <input type="text" name="name" id="team-name" class="form-control" required placeholder="如：Zhang Wei">
+        </div>
+        <div class="form-group">
+          <label class="form-label">职位类型</label>
+          <select name="role" id="team-role" class="form-control">
+            {% for rk, rv in role_choices %}
+            <option value="{{ rk }}">{{ rv }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">自定义职位（覆盖类型）</label>
+          <input type="text" name="role_custom" id="team-role-custom" class="form-control" placeholder="如：Export Manager">
+        </div>
+        <div class="form-group">
+          <label class="form-label">简介</label>
+          <textarea name="bio" id="team-bio" class="form-control" rows="3" placeholder="个人简介/背景介绍"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">排序</label>
+          <input type="number" name="order" id="team-order" class="form-control" value="0" min="0">
+        </div>
+        <div class="form-group flex items-center gap-2">
+          <input type="checkbox" name="is_active" id="team-is-active" checked>
+          <label for="team-is-active">显示</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeTeamModal()">取消</button>
+        <button type="submit" class="btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  模态框：统计
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+<div id="statModal" class="modal" style="display:none">
+  <div class="modal-backdrop" onclick="closeStatModal()"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="statModalTitle">新增统计</h3>
+      <button class="modal-close" onclick="closeStatModal()">×</button>
+    </div>
+    <form method="POST">
+      {% csrf_token %}
+      <input type="hidden" name="_action" value="stat_save">
+      <input type="hidden" name="pk" id="stat-pk" value="">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">数值 *</label>
+          <input type="text" name="value" id="stat-value" class="form-control" required placeholder="如：50+ 或 2009">
+        </div>
+        <div class="form-group">
+          <label class="form-label">标签 *</label>
+          <input type="text" name="label" id="stat-label" class="form-control" required placeholder="如：Years Experience">
+        </div>
+        <div class="form-group">
+          <label class="form-label">图标</label>
+          <input type="text" name="icon" id="stat-icon" class="form-control" value="fa-chart-line" placeholder="FontAwesome 图标，如 fa-globe">
+          <p class="form-hint">常用：fa-globe / fa-industry / fa-users / fa-certificate / fa-chart-line</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label">排序</label>
+          <input type="number" name="order" id="stat-order" class="form-control" value="0" min="0">
+        </div>
+        <div class="form-group flex items-center gap-2">
+          <input type="checkbox" name="is_active" id="stat-is-active" checked>
+          <label for="stat-is-active">启用</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeStatModal()">取消</button>
+        <button type="submit" class="btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_style %}
+<style>
+  /* ── About Tab 样式 ── */
+  .about-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 2px solid #e5e7eb;
+    margin-bottom: 0;
+  }
+  .about-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #6b7280;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .about-tab:hover { color: #4f46e5; }
+  .about-tab.active {
+    color: #4f46e5;
+    border-bottom-color: #4f46e5;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── 模态框 ── */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+  }
+  .modal-content {
+    position: relative;
+    background: #fff;
+    border-radius: 12px;
+    width: 520px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .modal-header h3 {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1e1e2f;
+    margin: 0;
+  }
+  .modal-close {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: #f3f4f6;
+    border-radius: 50%;
+    font-size: 14px;
+    color: #6b7280;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .modal-close:hover { background: #e5e7eb; }
+  .modal-body { padding: 20px; }
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid #f0f0f0;
+    background: #fafafa;
+    border-radius: 0 0 12px 12px;
+  }
+  .inline { display: inline; }
+
+  /* Tab 内容卡片间距 */
+  #tab-milestones .card,
+  #tab-team .card,
+  #tab-stats .card {
+    border-radius: 10px 10px 0 0;
+    margin-bottom: 0;
+  }
+
+  .space-x-2 { display: flex; gap: 6px; align-items: center; }
+  .mb-4 { margin-bottom: 16px; }
+</style>
+{% endblock %}
+
+{% block extra_script %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Tab 切换
+  const tabs = document.querySelectorAll('.about-tab');
+  const panels = document.querySelectorAll('.tab-panel');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      const panelId = 'tab-' + tab.dataset.tab;
+      document.getElementById(panelId).classList.add('active');
+    });
+  });
+
+  // 模态框动画结束后自动消失（3秒）
+  setTimeout(() => {
+    document.querySelectorAll('.msg-success').forEach(el => {
+      if (el) el.remove();
+    });
+  }, 4000);
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 里程碑 Modal
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openMilestoneModal(id, year, title, description, order) {
+  const modal = document.getElementById('milestoneModal');
+  document.getElementById('milestone-pk').value = id || '';
+  document.getElementById('milestone-year').value = year || '2020';
+  document.getElementById('milestone-title').value = title || '';
+  document.getElementById('milestone-desc').value = description || '';
+  document.getElementById('milestone-order').value = order || 0;
+  document.getElementById('milestoneModalTitle').textContent = id ? '编辑里程碑' : '新增里程碑';
+  modal.style.display = 'flex';
+}
+function closeMilestoneModal() {
+  document.getElementById('milestoneModal').style.display = 'none';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 团队成员 Modal
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openTeamModal(id, name, role, roleCustom, bio, order, isActive) {
+  const modal = document.getElementById('teamModal');
+  document.getElementById('team-pk').value = id || '';
+  document.getElementById('team-name').value = name || '';
+  document.getElementById('team-role').value = role || 'specialist';
+  document.getElementById('team-role-custom').value = roleCustom || '';
+  document.getElementById('team-bio').value = bio || '';
+  document.getElementById('team-order').value = order || 0;
+  document.getElementById('team-is-active').checked = isActive !== false;
+  document.getElementById('teamModalTitle').textContent = id ? '编辑团队成员' : '新增团队成员';
+  modal.style.display = 'flex';
+}
+function closeTeamModal() {
+  document.getElementById('teamModal').style.display = 'none';
+}
+function previewTeamAvatar(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const area = document.getElementById('teamAvatarArea');
+    let img = area.querySelector('img');
+    if (!img) {
+      img = document.createElement('img');
+      img.id = 'teamAvatarPreview';
+      img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:8px;margin-top:8px;';
+      area.appendChild(img);
+    }
+    img.src = e.target.result;
+    area.querySelector('i') && (area.querySelector('i').style.display = 'none');
+    area.querySelector('p') && (area.querySelector('p').style.display = 'none');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 统计 Modal
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openStatModal(id, value, label, icon, order, isActive) {
+  const modal = document.getElementById('statModal');
+  document.getElementById('stat-pk').value = id || '';
+  document.getElementById('stat-value').value = value || '';
+  document.getElementById('stat-label').value = label || '';
+  document.getElementById('stat-icon').value = icon || 'fa-chart-line';
+  document.getElementById('stat-order').value = order || 0;
+  document.getElementById('stat-is-active').checked = isActive !== false;
+  document.getElementById('statModalTitle').textContent = id ? '编辑统计数据' : '新增统计';
+  modal.style.display = 'flex';
+}
+function closeStatModal() {
+  document.getElementById('statModal').style.display = 'none';
+}
+
+// ESC 关闭模态框
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeMilestoneModal();
+    closeTeamModal();
+    closeStatModal();
+  }
+});
+</script>
+{% endblock %}

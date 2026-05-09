@@ -1,0 +1,186 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}产品分类{% endblock %}
+{% block page_title %}产品分类{% endblock %}
+{% block header_actions %}{% endblock %}
+{% block content %}
+
+<!-- 列表顶部新增按钮 -->
+<div class="mb-4">
+  <button onclick="openModal()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+    <i class="fa-solid fa-plus"></i> 新增分类
+  </button>
+</div>
+
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <table class="w-full text-sm table-hover">
+    <thead>
+      <tr class="text-xs text-slate-500 bg-slate-50 border-b border-slate-200">
+        <th class="text-left px-6 py-3 font-medium">分类名</th>
+        <th class="text-left px-6 py-3 font-medium">Slug</th>
+        <th class="text-left px-6 py-3 font-medium">图标</th>
+        <th class="text-left px-6 py-3 font-medium">排序</th>
+        <th class="text-left px-6 py-3 font-medium">状态</th>
+        <th class="text-left px-6 py-3 font-medium">操作</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-50">
+      {% for cat in categories %}
+      <tr>
+        <td class="px-6 py-3 font-medium text-slate-800">{{ cat }}</td>
+        <td class="px-6 py-3 text-slate-500 font-mono text-xs">{{ cat.slug }}</td>
+        <td class="px-6 py-3 text-slate-500">{{ cat.icon|default:'—' }}</td>
+        <td class="px-6 py-3 text-slate-500">{{ cat.order }}</td>
+        <td class="px-6 py-3">
+          {% if cat.is_active %}
+          <span class="bg-green-50 text-green-700 text-xs px-2 py-1 rounded-full">启用</span>
+          {% else %}
+          <span class="bg-slate-50 text-slate-500 text-xs px-2 py-1 rounded-full">停用</span>
+          {% endif %}
+        </td>
+        <td class="px-6 py-3">
+          <div class="flex items-center gap-2">
+            <button onclick="openEditModal({{ cat.pk }}, '{{ cat.slug|escapejs }}', '{{ cat.icon|default:''|escapejs }}', {{ cat.order }}, {{ cat.is_active|yesno:'true,false' }}, '')"
+              class="text-xs text-blue-600 hover:bg-blue-50 px-2 py-1 rounded transition-colors">
+              <i class="fa-solid fa-pen-to-square"></i> 编辑
+            </button>
+            <form method="post" action="{% url 'dashboard:category_delete' cat.pk %}" class="inline"
+              onsubmit="return confirm('确认删除分类「{{ cat.slug }}」？')">
+              {% csrf_token %}
+              <button type="submit" class="text-xs text-red-600 hover:bg-red-50 px-2 py-1 rounded transition-colors">
+                <i class="fa-solid fa-trash"></i> 删除
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-6 py-10 text-center text-slate-400">暂无分类</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== Modal 弹框 ===== -->
+<div id="catModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+  <!-- 遮罩 -->
+  <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeModal()"></div>
+  <!-- 弹框主体 -->
+  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 z-10">
+    <!-- 标题栏 -->
+    <div class="flex items-center justify-between px-6 pt-6 pb-4 border-b border-slate-100">
+      <h2 id="modalTitle" class="text-base font-semibold text-slate-800">新增分类</h2>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+        <i class="fa-solid fa-xmark text-lg"></i>
+      </button>
+    </div>
+
+    <!-- 表单 -->
+    <form id="catForm" method="post" class="px-6 py-5 space-y-5">
+      {% csrf_token %}
+      <input type="hidden" id="formAction" name="_action" value="new">
+      <input type="hidden" id="editPk" name="_pk" value="">
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1.5">分类名称 <span class="text-red-500">*</span></label>
+        <input type="text" id="fieldName" name="name_en" required placeholder="请输入分类名称"
+          class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 focus:bg-white transition-colors">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1.5">Slug <span class="text-slate-400 font-normal text-xs">（选填，留空则自动生成）</span></label>
+        <input type="text" id="fieldSlug" name="slug" placeholder="URL标识，如 pvc-flex-banner"
+          class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 focus:bg-white transition-colors font-mono">
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1.5">描述 <span class="text-slate-400 font-normal text-xs">（选填）</span></label>
+        <textarea id="fieldDesc" name="description" rows="3" placeholder="Optional description..."
+          class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 focus:bg-white transition-colors resize-none"></textarea>
+      </div>
+
+      <!-- 底部按钮 -->
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" onclick="closeModal()"
+          class="px-5 py-2.5 text-sm text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors">
+          取消
+        </button>
+        <button type="submit" id="submitBtn"
+          class="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors">
+          保存修改
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 分类翻译数据（从服务端注入）
+const catTransData = {
+  {% for cat in categories %}
+  {{ cat.pk }}: {
+    {% for t in cat.translations.all %}'{{ t.lang }}': '{{ t.name|escapejs }}',
+    {% endfor %}
+  },
+  {% endfor %}
+};
+
+function openModal() {
+  document.getElementById('modalTitle').textContent = '新增分类';
+  document.getElementById('submitBtn').textContent = '立即创建';
+  document.getElementById('formAction').value = 'new';
+  document.getElementById('editPk').value = '';
+  document.getElementById('catForm').action = '{% url "dashboard:category_new" %}';
+  document.getElementById('fieldName').value = '';
+  document.getElementById('fieldSlug').value = '';
+  document.getElementById('fieldDesc').value = '';
+  showModal();
+}
+
+function openEditModal(pk, slug, icon, order, isActive, nameEn) {
+  document.getElementById('modalTitle').textContent = '编辑分类';
+  document.getElementById('submitBtn').textContent = '保存修改';
+  document.getElementById('formAction').value = 'edit';
+  document.getElementById('editPk').value = pk;
+  document.getElementById('catForm').action = `/manage/categories/${pk}/edit/`;
+  document.getElementById('fieldSlug').value = slug;
+  document.getElementById('fieldDesc').value = '';
+  // 尝试从注入数据取英文名
+  const d = catTransData[pk] || {};
+  document.getElementById('fieldName').value = d['en'] || nameEn || '';
+  showModal();
+}
+
+function showModal() {
+  const modal = document.getElementById('catModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  const modal = document.getElementById('catModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  document.body.style.overflow = '';
+}
+
+// 分类名自动生成 slug（仅新增时）
+document.getElementById('fieldName').addEventListener('input', function() {
+  if (document.getElementById('formAction').value !== 'new') return;
+  const slug = this.value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-');
+  document.getElementById('fieldSlug').value = slug;
+});
+
+// ESC 关闭
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+{% endblock %}

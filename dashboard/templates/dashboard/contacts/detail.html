@@ -1,0 +1,65 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}留言详情{% endblock %}
+{% block back_btn %}
+<a href="{% url 'dashboard:contacts' %}" class="topbar-back-btn">
+  <i class="fa-solid fa-arrow-left text-sm"></i>
+</a>
+{% endblock %}
+{% block page_title %}留言详情{% endblock %}
+{% block header_actions %}{% endblock %}
+{% block content %}
+<div class="max-w-2xl space-y-5">
+  <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+    <div class="flex items-center gap-4 mb-6 pb-5 border-b border-slate-100">
+      <div class="w-14 h-14 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl flex items-center justify-center text-white font-bold text-xl">
+        {{ msg.name|first|upper }}
+      </div>
+      <div>
+        <h2 class="text-xl font-bold text-slate-800">{{ msg.name }}</h2>
+        {% if msg.company %}<p class="text-slate-500 text-sm">{{ msg.company }}</p>{% endif %}
+      </div>
+      <div class="ml-auto">
+        {% if msg.is_read %}
+        <span class="bg-slate-100 text-slate-500 text-xs px-3 py-1.5 rounded-full">已读</span>
+        {% else %}
+        <span class="bg-green-50 text-green-600 text-xs px-3 py-1.5 rounded-full">已标记为已读</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-6">
+      {% if msg.email %}
+      <div class="flex items-center gap-2 text-sm">
+        <i class="fa-solid fa-envelope text-slate-400 w-4"></i>
+        <a href="mailto:{{ msg.email }}" class="text-blue-600 hover:underline">{{ msg.email }}</a>
+      </div>
+      {% endif %}
+      {% if msg.phone %}
+      <div class="flex items-center gap-2 text-sm">
+        <i class="fa-solid fa-phone text-slate-400 w-4"></i>
+        <a href="tel:{{ msg.phone }}" class="text-blue-600 hover:underline">{{ msg.phone }}</a>
+      </div>
+      {% endif %}
+      <div class="flex items-center gap-2 text-sm text-slate-500">
+        <i class="fa-solid fa-clock text-slate-400 w-4"></i>
+        {{ msg.created_at|date:"Y-m-d H:i:s" }}
+      </div>
+    </div>
+
+    <div>
+      <p class="text-xs font-medium text-slate-500 mb-2 uppercase tracking-wider">留言内容</p>
+      <div class="bg-slate-50 rounded-xl p-4 text-slate-700 text-sm leading-relaxed whitespace-pre-wrap">{{ msg.message }}</div>
+    </div>
+  </div>
+
+  <div class="flex gap-3">
+    <form method="post" action="{% url 'dashboard:contact_delete' msg.pk %}"
+      onsubmit="return confirm('确认删除此留言？')">
+      {% csrf_token %}
+      <button type="submit" class="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium px-5 py-2.5 rounded-xl transition-colors">
+        <i class="fa-solid fa-trash"></i> 删除此留言
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

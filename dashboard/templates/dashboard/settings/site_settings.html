@@ -1,0 +1,90 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{% if obj %}编辑{% else %}Footer{% endif %} 配置{% endblock %}
+{% block back_btn %}
+<a href="{% url 'dashboard:index' %}" class="topbar-back-btn">
+  <i class="fa-solid fa-arrow-left text-sm"></i>
+</a>
+{% endblock %}
+{% block page_title %}Footer 配置{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <!-- 页面标题栏 -->
+  <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h1 class="text-base font-semibold text-slate-800">Footer 信息配置</h1>
+      <p class="text-xs text-slate-500">设置网站底部显示的公司信息</p>
+    </div>
+    <button type="submit" form="footerForm" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+      <i class="fa-solid fa-check"></i> 保存配置
+    </button>
+  </div>
+
+  <form method="post" id="footerForm">
+    {% csrf_token %}
+
+    <!-- 公司信息 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-building text-slate-400"></i> 公司信息
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">公司名称</label>
+          <input type="text" name="company_name" value="{{ settings_dict.company_name|default:'' }}"
+            placeholder="如：JinYu Material Co., Ltd."
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">地址</label>
+          <input type="text" name="address" value="{{ settings_dict.address|default:'' }}"
+            placeholder="如：Guangzhou, China"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+      </div>
+    </div>
+
+    <!-- 联系信息 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-address-book text-slate-400"></i> 联系信息
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">联系电话</label>
+          <input type="text" name="phone" value="{{ settings_dict.phone|default:'' }}"
+            placeholder="如：+86 20-12345678"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">邮箱</label>
+          <input type="email" name="email" value="{{ settings_dict.email|default:'' }}"
+            placeholder="如：info@jinyumaterial.com"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+      </div>
+    </div>
+
+    <!-- 备案信息 -->
+    <div class="px-6 py-5">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-certificate text-slate-400"></i> 备案信息
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">版权信息</label>
+          <input type="text" name="copyright" value="{{ settings_dict.copyright|default:'' }}"
+            placeholder="如：© 2026 JinYu Material. All Rights Reserved."
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">ICP 备案号</label>
+          <input type="text" name="icp" value="{{ settings_dict.icp|default:'' }}"
+            placeholder="如：粤ICP备12345678号"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

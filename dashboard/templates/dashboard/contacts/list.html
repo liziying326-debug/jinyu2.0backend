@@ -1,0 +1,103 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}留言管理{% endblock %}
+{% block page_title %}留言管理{% endblock %}
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-5">
+  <form method="get" class="flex flex-wrap gap-3 items-end">
+    <div class="flex-1 min-w-48">
+      <label class="text-xs text-slate-500 mb-1 block">搜索</label>
+      <div class="relative">
+        <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="姓名 / 邮箱 / 内容..."
+          class="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+    </div>
+    <div>
+      <label class="text-xs text-slate-500 mb-1 block">状态</label>
+      <select name="is_read" class="border border-slate-200 rounded-lg text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="">全部</option>
+        <option value="0" {% if is_read_filter == '0' %}selected{% endif %}>未读</option>
+        <option value="1" {% if is_read_filter == '1' %}selected{% endif %}>已读</option>
+      </select>
+    </div>
+    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-lg transition-colors">筛选</button>
+    {% if q or is_read_filter %}
+    <a href="{% url 'dashboard:contacts' %}" class="text-slate-500 text-sm px-4 py-2 rounded-lg border border-slate-200 hover:bg-slate-50">清除</a>
+    {% endif %}
+    {% if unread_count > 0 %}
+    <span class="ml-auto text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-100">
+      <i class="fa-solid fa-envelope mr-1"></i> {{ unread_count }} 条未读
+    </span>
+    {% endif %}
+  </form>
+</div>
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <table class="w-full text-sm table-hover">
+    <thead>
+      <tr class="text-xs text-slate-500 bg-slate-50 border-b border-slate-200">
+        <th class="text-left px-6 py-3 font-medium">发件人</th>
+        <th class="text-left px-6 py-3 font-medium">联系方式</th>
+        <th class="text-left px-6 py-3 font-medium">留言内容</th>
+        <th class="text-left px-6 py-3 font-medium">状态</th>
+        <th class="text-left px-6 py-3 font-medium">时间</th>
+        <th class="text-left px-6 py-3 font-medium">操作</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-50">
+      {% for msg in page_obj %}
+      <tr class="{% if not msg.is_read %}bg-blue-50/30{% endif %}">
+        <td class="px-6 py-3">
+          <div class="flex items-center gap-2">
+            {% if not msg.is_read %}
+            <span class="w-2 h-2 bg-red-500 rounded-full flex-shrink-0"></span>
+            {% endif %}
+            <div>
+              <p class="font-medium text-slate-800">{{ msg.name }}</p>
+              {% if msg.company %}<p class="text-xs text-slate-400">{{ msg.company }}</p>{% endif %}
+            </div>
+          </div>
+        </td>
+        <td class="px-6 py-3 text-slate-600">
+          {% if msg.email %}<p class="text-xs">{{ msg.email }}</p>{% endif %}
+          {% if msg.phone %}<p class="text-xs">{{ msg.phone }}</p>{% endif %}
+        </td>
+        <td class="px-6 py-3 text-slate-600">{{ msg.message|truncatechars:60 }}</td>
+        <td class="px-6 py-3">
+          {% if msg.is_read %}
+          <span class="bg-slate-50 text-slate-500 text-xs px-2 py-1 rounded-full">已读</span>
+          {% else %}
+          <span class="bg-red-50 text-red-600 text-xs px-2 py-1 rounded-full">未读</span>
+          {% endif %}
+        </td>
+        <td class="px-6 py-3 text-slate-500 text-xs">{{ msg.created_at|date:"m-d H:i" }}</td>
+        <td class="px-6 py-3">
+          <div class="flex items-center gap-2">
+            <a href="{% url 'dashboard:contact_detail' msg.pk %}" class="text-xs text-blue-600 hover:bg-blue-50 px-2 py-1 rounded transition-colors">
+              <i class="fa-solid fa-eye"></i> 查看
+            </a>
+            <form method="post" action="{% url 'dashboard:contact_delete' msg.pk %}" class="inline" onsubmit="return confirm('确认删除？')">
+              {% csrf_token %}
+              <button type="submit" class="text-xs text-red-600 hover:bg-red-50 px-2 py-1 rounded transition-colors">
+                <i class="fa-solid fa-trash"></i> 删除
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="px-6 py-10 text-center text-slate-400">暂无留言数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if page_obj.has_other_pages %}
+  <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between">
+    <p class="text-xs text-slate-500">共 {{ page_obj.paginator.count }} 条</p>
+    <div class="flex gap-1">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&is_read={{ is_read_filter }}" class="px-3 py-1 text-sm border border-slate-200 rounded-lg hover:bg-slate-50">上一页</a>{% endif %}
+      <span class="px-3 py-1 text-sm bg-blue-600 text-white rounded-lg">{{ page_obj.number }}</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ q }}&is_read={{ is_read_filter }}" class="px-3 py-1 text-sm border border-slate-200 rounded-lg hover:bg-slate-50">下一页</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

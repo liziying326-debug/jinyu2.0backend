@@ -1,0 +1,465 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block back_btn %}
+<a href="{% url 'dashboard:products' %}" class="topbar-back-btn">
+  <i class="fa-solid fa-arrow-left text-sm"></i>
+</a>
+{% endblock %}
+{% block page_title %}编辑产品{% endblock %}
+
+{% block header_actions %}{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <!-- 页面标题栏 -->
+  <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h1 class="text-base font-semibold text-slate-800">{% for t in obj.translations.all %}{% if t.lang == 'en' %}{{ t.name }}{% endif %}{% endfor %}</h1>
+      <p class="text-xs text-slate-500">填写英文产品信息和规格参数</p>
+    </div>
+    <button type="submit" form="productForm" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+      <i class="fa-solid fa-check"></i> 保存产品
+    </button>
+  </div>
+
+  <form method="post" id="productForm">
+    {% csrf_token %}
+
+    <!-- 基本信息 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-list text-slate-400"></i> 基本信息
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">分类</label>
+          <select name="category" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+            <option value="">-- 选择分类 --</option>
+            {% for cat in categories %}
+            <option value="{{ cat.pk }}" {% if obj.category_id == cat.pk %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">状态</label>
+          <select name="status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+            <option value="active" {% if obj.status == 'active' %}selected{% endif %}>上架</option>
+            <option value="inactive" {% if obj.status == 'inactive' %}selected{% endif %}>下架</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 产品图片 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-images text-slate-400"></i> 产品图片 <span class="text-red-500">*</span>
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">最多6张图片，第一张为主图</p>
+      <div class="image-upload-row">
+        <div id="imagePreviews" class="image-previews"></div>
+        <label class="upload-area" id="uploadArea">
+          <input type="file" accept="image/*" multiple class="hidden" id="imgInput">
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <div class="upload-text">上传</div>
+        </label>
+      </div>
+      <input type="hidden" name="images" id="imagesField" value='{{ obj.images|default:"[]" }}'>
+    </div>
+
+    <!-- 产品内容 (English) -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-globe text-slate-400"></i> 产品内容（English）
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">前台多语言翻译将以此为基础自动生成</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">产品名称 <span class="text-red-500">*</span></label>
+          <input type="text" name="name_en" value="{{ trans.en.name|default:'' }}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" placeholder="e.g. Self Adhesive Vinyl" required>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">产品介绍</label>
+          <textarea name="description_en" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" rows="3" placeholder="e.g. High quality Self Adhesive Vinyl for advertising and display applications.">{{ trans.en.description|default:'' }}</textarea>
+        </div>
+      </div>
+      <!-- 隐藏字段存储其他语言 -->
+      <input type="hidden" name="name_zh" value="{{ trans.zh.name|default:'' }}">
+      <input type="hidden" name="description_zh" value="{{ trans.zh.description|default:'' }}">
+      <input type="hidden" name="name_vi" value="{{ trans.vi.name|default:'' }}">
+      <input type="hidden" name="description_vi" value="{{ trans.vi.description|default:'' }}">
+      <input type="hidden" name="name_tl" value="{{ trans.tl.name|default:'' }}">
+      <input type="hidden" name="description_tl" value="{{ trans.tl.description|default:'' }}">
+      <input type="hidden" name="name_fil" value="{{ trans.fil.name|default:'' }}">
+      <input type="hidden" name="description_fil" value="{{ trans.fil.description|default:'' }}">
+    </div>
+
+    <!-- 规格参数 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-table-cells text-slate-400"></i> 规格
+      </h2>
+      <div class="overflow-hidden rounded-lg border border-slate-200">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-xs text-slate-500">
+              <th class="text-left px-4 py-2.5 font-medium w-2/5">属性</th>
+              <th class="text-left px-4 py-2.5 font-medium w-1/2">值</th>
+              <th class="w-10"></th>
+            </tr>
+          </thead>
+          <tbody id="specsBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <button type="button" onclick="addSpecRow()" class="mt-3 w-full py-2 border-2 border-dashed border-slate-200 rounded-lg text-sm text-slate-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/50 transition-colors flex items-center justify-center gap-2">
+        <i class="fa-solid fa-plus text-xs"></i> 添加规格行
+      </button>
+      <input type="hidden" name="specs" id="specsField" value='{{ obj.specs|default:"{}" }}'>
+    </div>
+
+    <!-- 产品特点 -->
+    <div class="px-6 py-5">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-star text-slate-400"></i> 产品特点
+      </h2>
+      <div id="featuresList" class="space-y-2"></div>
+      <button type="button" onclick="addFeatureRow()" class="mt-3 w-full py-2 border-2 border-dashed border-slate-200 rounded-lg text-sm text-slate-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/50 transition-colors flex items-center justify-center gap-2">
+        <i class="fa-solid fa-plus text-xs"></i> 添加特点
+      </button>
+      <input type="hidden" name="features" id="featuresField" value='{{ trans.en.features|default:"" }}'>
+    </div>
+  </form>
+</div>
+
+<style>
+/* 图片上传区域 - 横向布局 */
+.image-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+/* 图片预览网格 */
+.image-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.image-preview-item {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  flex-shrink: 0;
+}
+.image-preview-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-preview-item .main-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 2px 6px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+  border-radius: 4px;
+}
+.image-preview-item .delete-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.image-preview-item:hover .delete-btn {
+  opacity: 1;
+}
+.image-preview-item .set-main-btn {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  padding: 2px 6px;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  font-size: 9px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.image-preview-item:hover .set-main-btn {
+  opacity: 1;
+}
+
+/* 上传按钮 */
+.upload-area {
+  width: 100px;
+  height: 100px;
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.upload-area:hover {
+  border-color: #2563eb;
+  background: #f0f5ff;
+}
+.upload-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.upload-icon i {
+  font-size: 14px;
+  color: #9ca3af;
+  transition: color 0.15s;
+}
+.upload-area:hover .upload-icon i {
+  color: #2563eb;
+}
+.upload-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6b7280;
+}
+.upload-area:hover .upload-text {
+  color: #2563eb;
+}
+
+/* 规格表格 */
+.specs-table-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  font-size: 14px;
+  background: transparent;
+  outline: none;
+}
+.specs-table-input:focus {
+  background: #eff6ff;
+}
+
+/* 特点列表 */
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.feature-item .num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.feature-item input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.feature-item input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+.feature-item .delete-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid #f3f4f6;
+  background: #fff;
+  color: #9ca3af;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.feature-item .delete-btn:hover {
+  border-color: #ef4444;
+  color: #ef4444;
+  background: #fef2f2;
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ========== 图片上传 ==========
+let images = [];
+try { images = JSON.parse(document.getElementById('imagesField').value || '[]'); } catch(e) {}
+
+function renderImages() {
+  const container = document.getElementById('imagePreviews');
+  container.innerHTML = images.map((url, i) => `
+    <div class="image-preview-item">
+      <img src="${url}" alt="产品图片${i+1}">
+      ${i === 0 ? '<span class="main-badge">主图</span>' : ''}
+      <button type="button" class="delete-btn" onclick="removeImage(${i})">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      ${i !== 0 ? `<button type="button" class="set-main-btn" onclick="setMainImage(${i})">设为主图</button>` : ''}
+    </div>
+  `).join('');
+  document.getElementById('imagesField').value = JSON.stringify(images);
+}
+
+function removeImage(i) {
+  images.splice(i, 1);
+  renderImages();
+}
+
+function setMainImage(i) {
+  const img = images.splice(i, 1)[0];
+  images.unshift(img);
+  renderImages();
+}
+
+document.getElementById('imgInput').addEventListener('change', async function(e) {
+  const files = Array.from(e.target.files);
+  if (images.length + files.length > 6) {
+    alert('最多只能上传6张图片');
+    this.value = '';
+    return;
+  }
+  for (const file of files) {
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    try {
+      const res = await fetch('/manage/upload/image/', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.url) images.push(data.url);
+    } catch(err) { alert('上传失败: ' + err.message); }
+  }
+  renderImages();
+  this.value = '';
+});
+
+renderImages();
+
+// ========== 规格参数 ==========
+let specs = [];
+try { specs = Object.entries(JSON.parse(document.getElementById('specsField').value || '{}')); } catch(e) { specs = []; }
+
+function renderSpecs() {
+  const tbody = document.getElementById('specsBody');
+  tbody.innerHTML = specs.map(([key, value], i) => `
+    <tr>
+      <td class="px-4 py-2"><input type="text" class="specs-table-input" value="${key}" placeholder="e.g. Release paper" onchange="updateSpec(${i}, 'key', this.value)"></td>
+      <td class="px-4 py-2"><input type="text" class="specs-table-input" value="${value}" placeholder="e.g. 120/140g±5g" onchange="updateSpec(${i}, 'value', this.value)"></td>
+      <td class="py-2">
+        <button type="button" class="w-full h-full px-3 py-2 text-red-400 hover:bg-red-50 hover:text-red-600 transition-colors" onclick="deleteSpec(${i})">
+          <i class="fa-solid fa-trash text-xs"></i>
+        </button>
+      </td>
+    </tr>
+  `).join('');
+  updateSpecsField();
+}
+
+function updateSpec(i, type, val) {
+  if (type === 'key') specs[i][0] = val;
+  else specs[i][1] = val;
+  updateSpecsField();
+}
+
+function deleteSpec(i) {
+  specs.splice(i, 1);
+  renderSpecs();
+}
+
+function addSpecRow() {
+  specs.push(['', '']);
+  renderSpecs();
+}
+
+function updateSpecsField() {
+  const obj = {};
+  specs.forEach(([k, v]) => { if (k.trim()) obj[k.trim()] = v; });
+  document.getElementById('specsField').value = JSON.stringify(obj);
+}
+
+renderSpecs();
+
+// ========== 产品特点 ==========
+let features = [];
+try { features = (document.getElementById('featuresField').value || '').split('\n').filter(f => f.trim()); } catch(e) { features = []; }
+
+function renderFeatures() {
+  const container = document.getElementById('featuresList');
+  container.innerHTML = features.map((val, i) => `
+    <div class="feature-item">
+      <span class="num">${i + 1}</span>
+      <input type="text" value="${val}" placeholder="Feature ${i + 1}..." onchange="updateFeature(${i}, this.value)">
+      ${features.length > 1 ? `<button type="button" class="delete-btn" onclick="deleteFeature(${i})"><i class="fa-solid fa-xmark text-xs"></i></button>` : ''}
+    </div>
+  `).join('');
+  updateFeaturesField();
+}
+
+function updateFeature(i, val) {
+  features[i] = val;
+  updateFeaturesField();
+}
+
+function deleteFeature(i) {
+  features.splice(i, 1);
+  renderFeatures();
+}
+
+function addFeatureRow() {
+  features.push('');
+  renderFeatures();
+}
+
+function updateFeaturesField() {
+  document.getElementById('featuresField').value = features.filter(f => f.trim()).join('\n');
+}
+
+renderFeatures();
+</script>
+{% endblock %}

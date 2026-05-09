@@ -1,0 +1,452 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_extras %}
+{% block title %}公司介绍管理{% endblock %}
+{% block page_title %}公司介绍管理{% endblock %}
+
+{% block content %}
+<style>
+.about-tabs {
+  display: flex; gap: 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+.about-tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 12px 20px; font-size: 13px; font-weight: 500;
+  color: #6b7280; background: none; border: none;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  cursor: pointer; transition: color 0.15s, border-color 0.15s;
+}
+.about-tab:hover { color: #4f46e5; }
+.about-tab.active { color: #4f46e5; border-bottom-color: #4f46e5; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.tab-content { padding: 20px; }
+.capacity-card-preview {
+  border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px;
+  margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap;
+}
+/* 图片上传区域 - 与产品图片上传保持一致 */
+.image-upload-row {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start;
+}
+.image-previews {
+  display: flex; flex-wrap: wrap; gap: 12px;
+}
+.image-preview-item {
+  position: relative; width: 100px; height: 100px;
+  border-radius: 10px; overflow: hidden;
+  border: 1px solid #e5e7eb; background: #f9fafb; flex-shrink: 0;
+}
+.image-preview-item img {
+  width: 100%; height: 100%; object-fit: cover;
+}
+.image-preview-item .delete-btn {
+  position: absolute; top: 4px; right: 4px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: rgba(0,0,0,0.6); color: #fff; border: none;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; opacity: 0; transition: opacity 0.15s;
+}
+.image-preview-item:hover .delete-btn { opacity: 1; }
+.upload-area {
+  width: 100px; height: 100px;
+  border: 2px dashed #d1d5db; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; cursor: pointer; transition: all 0.15s; flex-shrink: 0;
+}
+.upload-area:hover { border-color: #2563eb; background: #f0f5ff; }
+.upload-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: #fff; border: 2px solid #e5e7eb;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
+}
+.upload-icon i { font-size: 14px; color: #9ca3af; transition: color 0.15s; }
+.upload-area:hover .upload-icon i { color: #2563eb; }
+.upload-text { font-size: 12px; font-weight: 500; color: #6b7280; }
+.upload-area:hover .upload-text { color: #2563eb; }
+.team-member-card {
+  border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px;
+  margin-bottom: 12px; background: #f9fafb;
+}
+.team-member-card img {
+  width: 80px; height: 80px; border-radius: 50%; object-fit: cover;
+  border: 2px solid #e5e7eb;
+}
+.save-bar {
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 16px 20px; border-top: 1px solid #e5e7eb;
+  border-radius: 0 0 10px 10px;
+}
+</style>
+
+<!-- 整体一个卡片 -->
+<div class="card" style="border-radius:10px; overflow:hidden;">
+
+  <!-- Tab 栏：顶部圆角 -->
+  <div class="about-tabs" style="border-radius:10px 10px 0 0; padding:0 20px; background:#fafafa;">
+    <button class="about-tab active" data-tab="who">WHO WE ARE</button>
+    <button class="about-tab" data-tab="purpose">OUR PURPOSE</button>
+    <button class="about-tab" data-tab="journey">OUR JOURNEY</button>
+    <button class="about-tab" data-tab="capacity">PRODUCTION CAPACITY</button>
+    <button class="about-tab" data-tab="team">OUR TEAM</button>
+  </div>
+
+  <form method="POST" action="{% url 'dashboard:company' %}" id="companyForm">
+  {% csrf_token %}
+
+  <!-- Tab1: WHO WE ARE -->
+  <div id="tab-who" class="tab-panel active">
+    <div class="tab-content">
+      <h3 class="text-sm font-semibold mb-4">公司介绍</h3>
+      <div class="form-group">
+        <label class="form-label">公司描述（主文本）</label>
+        <textarea name="intro_desc" class="form-control" rows="4">{{ about.intro_desc }}</textarea>
+      </div>
+      <hr style="margin:16px 0;">
+      <h3 class="text-sm font-semibold mb-4">工厂图片 <span class="text-red-500">*</span></h3>
+      <p class="text-xs text-slate-500 mb-4">最多4张图片，第一张为主图</p>
+      <div class="image-upload-row">
+        <div id="factoryImagePreviews" class="image-previews"></div>
+        <label class="upload-area" id="factoryUploadArea">
+          <input type="file" accept="image/*" multiple class="hidden" id="factoryImgInput">
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <div class="upload-text">上传</div>
+        </label>
+      </div>
+      <input type="hidden" name="factory_images_data" id="factoryImagesField" value='{{ factory_images_json|default:"[]" }}'>
+      <hr style="margin:16px 0;">
+      <h3 class="text-sm font-semibold mb-4">统计数据</h3>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="form-group">
+          <label class="form-label">出口国家数量</label>
+          <input type="text" name="export_countries" class="form-control" value="{{ about.export_markets|default:'50+' }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">认证</label>
+          <input type="text" name="certification" class="form-control" value="{{ about.certification|default:'ISO 9001:2015' }}">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab2: OUR PURPOSE -->
+  <div id="tab-purpose" class="tab-panel">
+    <div class="tab-content">
+      <h3 class="text-sm font-semibold mb-4">使命 Mission</h3>
+      <div class="form-group">
+        <textarea name="mission" class="form-control" rows="3">{{ about.mission }}</textarea>
+      </div>
+      <hr style="margin:16px 0;">
+      <h3 class="text-sm font-semibold mb-4">愿景 Vision</h3>
+      <div class="form-group">
+        <textarea name="vision" class="form-control" rows="3">{{ about.vision }}</textarea>
+      </div>
+      <hr style="margin:16px 0;">
+      <h3 class="text-sm font-semibold mb-4">价值观 Values</h3>
+      <div class="form-group">
+        <textarea name="values" class="form-control" rows="3">{{ about.values }}</textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab3: OUR JOURNEY (Milestones) -->
+  <div id="tab-journey" class="tab-panel">
+    <div class="tab-content">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-semibold">里程碑时间线</h3>
+        <button type="button" onclick="addMilestone()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+          <i class="fa-solid fa-plus"></i> 添加里程碑
+        </button>
+      </div>
+      <div id="milestonesContainer">
+        {% for m in milestones %}
+        <div class="capacity-card-preview">
+          <input type="text" name="milestone_year[]" class="form-control" style="width:80px;" placeholder="年份" value="{{ m.year }}">
+          <input type="text" name="milestone_date[]" class="form-control" style="width:120px;" placeholder="日期描述" value="{{ m.date }}">
+          <input type="text" name="milestone_title[]" class="form-control" style="flex:1;min-width:150px;" placeholder="标题" value="{{ m.title }}">
+          <textarea name="milestone_desc[]" class="form-control" style="flex:1;" rows="2" placeholder="描述">{{ m.desc }}</textarea>
+          <button type="button" onclick="this.closest('.capacity-card-preview').remove()" style="color:#ef4444;background:none;border:none;cursor:pointer;padding:8px;">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab4: PRODUCTION CAPACITY -->
+  <div id="tab-capacity" class="tab-panel">
+    <div class="tab-content">
+      <h3 class="text-sm font-semibold mb-4">产能卡片（共6张，不可增减）</h3>
+      <div id="capacityCardsContainer"></div>
+      <input type="hidden" name="capacity_cards_data" id="capacityCardsField" value='{{ capacity_cards_json }}'>
+    </div>
+  </div>
+
+  <!-- Tab5: OUR TEAM -->
+  <div id="tab-team" class="tab-panel">
+    <div class="tab-content">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-semibold">团队成员</h3>
+        <button type="button" onclick="addTeamMember()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+          <i class="fa-solid fa-plus"></i> 添加成员
+        </button>
+      </div>
+      <div id="teamMembersContainer">
+        {% for member in members %}
+        <div class="team-member-card">
+          <div style="display:flex;gap:16px;align-items:flex-start;position:relative;">
+            <label style="cursor:pointer;position:relative;display:inline-block;">
+              {% if member.avatar %}
+              <img src="/media/{{ member.avatar }}" alt="{{ member.name }}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid #e5e7eb;">
+              {% else %}
+              <div style="width:80px;height:80px;border-radius:50%;background:#f3f4f6;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid #e5e7eb;">
+                <i class="fa-solid fa-user text-2xl text-gray-400"></i>
+              </div>
+              {% endif %}
+              <input type="file" accept="image/*" style="display:none;" onchange="uploadTeamAvatar(this, {{ forloop.counter0 }})">
+              <div style="position:absolute;bottom:0;right:0;width:24px;height:24px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;border:2px solid #fff;">
+                <i class="fa-solid fa-camera"></i>
+              </div>
+            </label>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" name="member_name[]" class="form-control" style="width:150px;" placeholder="姓名" value="{{ member.name }}">
+                <select name="member_role[]" class="form-control" style="width:180px;">
+                  {% for val, label in role_choices %}
+                  <option value="{{ val }}" {% if member.role == val %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <button type="button" onclick="deleteTeamMember({{ member.id }})" style="color:#ef4444;background:none;border:none;cursor:pointer;padding:4px;margin-left:auto;">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+              <textarea name="member_bio[]" class="form-control" rows="2" placeholder="简介">{{ member.bio }}</textarea>
+              <input type="email" name="member_email[]" class="form-control" placeholder="邮箱" value="{{ member.email }}">
+              {% if member.avatar %}
+              <input type="hidden" name="member_avatar[]" value="{{ member.avatar }}">
+              {% else %}
+              <input type="hidden" name="member_avatar[]" value="">
+              {% endif %}
+              <input type="hidden" name="member_id[]" value="{{ member.id }}">
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- 保存按钮栏：底部圆角 -->
+  <div class="save-bar">
+    <button type="submit" class="btn-primary">保存全部</button>
+  </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Tab 切换
+document.addEventListener('DOMContentLoaded', function() {
+  const tabs = document.querySelectorAll('.about-tab');
+  const panels = document.querySelectorAll('.tab-panel');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+});
+
+// 工厂图片上传
+let factoryImages = [];
+try { factoryImages = JSON.parse(document.getElementById('factoryImagesField').value || '[]'); } catch(e) {}
+
+function renderFactoryImages() {
+  const container = document.getElementById('factoryImagePreviews');
+  container.innerHTML = factoryImages.map((url, i) => `
+    <div class="image-preview-item">
+      <img src="${url}" alt="工厂图片${i+1}">
+      ${i === 0 ? '<span class="main-badge">主图</span>' : ''}
+      <button type="button" class="delete-btn" onclick="removeFactoryImage(${i})">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      ${i !== 0 ? `<button type="button" class="set-main-btn" onclick="setMainFactoryImage(${i})">设为主图</button>` : ''}
+    </div>
+  `).join('');
+  document.getElementById('factoryImagesField').value = JSON.stringify(factoryImages);
+  document.getElementById('factoryUploadArea').style.display = factoryImages.length >= 4 ? 'none' : 'flex';
+}
+
+function removeFactoryImage(i) {
+  factoryImages.splice(i, 1);
+  renderFactoryImages();
+}
+
+function setMainFactoryImage(i) {
+  const img = factoryImages.splice(i, 1)[0];
+  factoryImages.unshift(img);
+  renderFactoryImages();
+}
+
+document.getElementById('factoryImgInput').addEventListener('change', async function(e) {
+  const files = Array.from(e.target.files);
+  if (factoryImages.length + files.length > 4) {
+    alert('最多只能上传4张图片');
+    this.value = '';
+    return;
+  }
+  for (const file of files) {
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    try {
+      const res = await fetch('/manage/upload/image/', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (data.url) factoryImages.push(data.url);
+    } catch(err) { alert('上传失败: ' + err.message); }
+  }
+  renderFactoryImages();
+  this.value = '';
+});
+
+renderFactoryImages();
+
+// 里程碑
+function addMilestone() {
+  const c = document.getElementById('milestonesContainer');
+  const d = document.createElement('div');
+  d.className = 'capacity-card-preview';
+  d.innerHTML = `
+    <input type="text" name="milestone_year[]" class="form-control" style="width:80px;" placeholder="年份">
+    <input type="text" name="milestone_date[]" class="form-control" style="width:120px;" placeholder="日期描述">
+    <input type="text" name="milestone_title[]" class="form-control" style="flex:1;min-width:150px;" placeholder="标题">
+    <textarea name="milestone_desc[]" class="form-control" style="flex:1;" rows="2" placeholder="描述"></textarea>
+    <button type="button" onclick="this.closest('.capacity-card-preview').remove()" style="color:#ef4444;background:none;border:none;cursor:pointer;padding:8px;">
+      <i class="fa-solid fa-trash"></i>
+    </button>
+  `;
+  c.appendChild(d);
+}
+
+// 产能卡片（固定6张，不可增减，不可传图）
+let capacityCards = [];
+try { capacityCards = JSON.parse(document.getElementById('capacityCardsField').value || '[]'); } catch(e) {}
+// 固定6张
+while (capacityCards.length < 6) capacityCards.push({ title: '', desc: '', image: '' });
+capacityCards = capacityCards.slice(0, 6);
+
+function renderCapacityCards() {
+  const container = document.getElementById('capacityCardsContainer');
+  container.innerHTML = capacityCards.map((card, i) => `
+    <div class="capacity-card-preview" style="background:#f9fafb;">
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+        <input type="text" class="form-control" style="width:200px;" placeholder="标题 ${i+1}" value="${card.title || ''}" onchange="capacityCards[${i}].title=this.value;saveCapacityCards()">
+        <textarea class="form-control" rows="2" placeholder="描述 ${i+1}" onchange="capacityCards[${i}].desc=this.value;saveCapacityCards()">${card.desc || ''}</textarea>
+      </div>
+    </div>
+  `).join('');
+  saveCapacityCards();
+}
+
+function saveCapacityCards() {
+  document.getElementById('capacityCardsField').value = JSON.stringify(capacityCards);
+}
+
+renderCapacityCards();
+
+// 团队成员
+let teamMemberIndex = {{ members|length }};
+
+function addTeamMember() {
+  const c = document.getElementById('teamMembersContainer');
+  const d = document.createElement('div');
+  d.className = 'team-member-card';
+  d.innerHTML = `
+    <div style="display:flex;gap:16px;align-items:flex-start;position:relative;">
+      <label style="cursor:pointer;position:relative;display:inline-block;">
+        <div style="width:80px;height:80px;border-radius:50%;background:#f3f4f6;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid #e5e7eb;">
+          <i class="fa-solid fa-user text-2xl text-gray-400"></i>
+        </div>
+        <input type="file" accept="image/*" style="display:none;" onchange="uploadTeamAvatar(this, 'new_${teamMemberIndex}')">
+        <div style="position:absolute;bottom:0;right:0;width:24px;height:24px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;border:2px solid #fff;">
+          <i class="fa-solid fa-camera"></i>
+        </div>
+      </label>
+      <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" name="member_name[]" class="form-control" style="width:150px;" placeholder="姓名">
+          <select name="member_role[]" class="form-control" style="width:180px;">
+            {% for val, label in role_choices %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="button" onclick="this.closest('.team-member-card').remove()" style="color:#ef4444;background:none;border:none;cursor:pointer;padding:4px;margin-left:auto;">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+        <textarea name="member_bio[]" class="form-control" rows="2" placeholder="简介"></textarea>
+        <input type="email" name="member_email[]" class="form-control" placeholder="邮箱">
+        <input type="hidden" name="member_avatar[]" value="">
+        <input type="hidden" name="member_id[]" value="">
+      </div>
+    </div>
+  `;
+  c.appendChild(d);
+  teamMemberIndex++;
+}
+
+function uploadTeamAvatar(input, index) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('image', file);
+  formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+  const card = input.closest('.team-member-card');
+  const preview = card.querySelector('label');
+
+  fetch('/manage/upload/image/', { method: 'POST', body: formData })
+    .then(res => res.json())
+    .then(data => {
+      if (data.url) {
+        // data.url 类似 /media/uploads/xxx.jpg，只取相对路径存到隐藏字段
+        let rel = data.url;
+        if (rel.startsWith('/media/')) rel = rel.slice(7);
+        preview.innerHTML = `
+          <img src="${data.url}" alt="avatar" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid #e5e7eb;">
+          <input type="file" accept="image/*" style="display:none;" onchange="uploadTeamAvatar(this, '${index}')">
+          <div style="position:absolute;bottom:0;right:0;width:24px;height:24px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;border:2px solid #fff;">
+            <i class="fa-solid fa-camera"></i>
+          </div>
+        `;
+        card.querySelector('input[name="member_avatar[]"]').value = rel;
+      } else {
+        alert('上传失败');
+      }
+    })
+    .catch(err => {
+      alert('上传失败: ' + err.message);
+    });
+}
+
+function deleteTeamMember(id) {
+  if (!id) return;
+  if (confirm('确定要删除此成员吗？')) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{% url "dashboard:company" %}';
+    form.innerHTML = `{% csrf_token %}<input type="hidden" name="_action" value="team_delete"><input type="hidden" name="member_id" value="${id}">`;
+    document.body.appendChild(form);
+    form.submit();
+  }
+}
+</script>
+{% endblock %}

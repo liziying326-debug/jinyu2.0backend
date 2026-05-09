@@ -1,0 +1,289 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}数据仪表盘{% endblock %}
+{% block page_title %}数据仪表盘{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- 统计卡片 -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+  <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center gap-6">
+    <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
+      <i class="fa-solid fa-boxes-stacked text-blue-600"></i>
+    </div>
+    <div class="flex-1 text-right">
+      <p class="text-sm text-slate-500">产品总数</p>
+      <p class="text-3xl font-bold text-slate-800">{{ stats.products }}</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center gap-6">
+    <div class="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center flex-shrink-0">
+      <i class="fa-solid fa-newspaper text-orange-600"></i>
+    </div>
+    <div class="flex-1 text-right">
+      <p class="text-sm text-slate-500">新闻数量</p>
+      <p class="text-3xl font-bold text-slate-800">{{ stats.news }}</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center gap-6">
+    <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
+      <i class="fa-solid fa-eye text-green-600"></i>
+    </div>
+    <div class="flex-1 text-right">
+      <p class="text-sm text-slate-500">今日访问</p>
+      <p class="text-3xl font-bold text-slate-800">{{ stats.today_visits }}</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center gap-6">
+    <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center flex-shrink-0">
+      <i class="fa-solid fa-envelope-open-text text-red-600"></i>
+    </div>
+    <div class="flex-1 text-right">
+      <div class="flex items-center gap-2 justify-end mb-1">
+        {% if stats.contacts_unread > 0 %}
+        <span class="text-xs text-red-600 bg-red-50 px-2 py-1 rounded-full font-medium">
+          {{ stats.contacts_unread }}条未读
+        </span>
+        {% endif %}
+        <p class="text-sm text-slate-500">收到询盘</p>
+      </div>
+      <p class="text-3xl font-bold text-slate-800">{{ stats.contacts }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- 图表区域 -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+  <!-- 访问与询盘统计 -->
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+    <h3 class="text-base font-semibold text-slate-800 mb-4">访问与询盘统计</h3>
+    <div class="relative h-64">
+      <canvas id="inquiryChart"></canvas>
+    </div>
+  </div>
+
+  <!-- 本周访问趋势 -->
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+    <h3 class="text-base font-semibold text-slate-800 mb-4">本周访问趋势</h3>
+    <div class="relative h-64">
+      <canvas id="weekTrendChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- 最新询盘 + 最新产品 同一行 -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- 最新询盘 -->
+  <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+      <div class="flex items-center gap-3">
+        <h3 class="text-base font-semibold text-slate-800">最新询盘</h3>
+        <div class="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
+          <button class="tab-btn px-3 py-1 text-xs rounded-md bg-white text-slate-800 font-medium shadow-sm" data-tab="unread">未读</button>
+          <button class="tab-btn px-3 py-1 text-xs rounded-md text-slate-500 hover:text-slate-700" data-tab="read">已读</button>
+        </div>
+      </div>
+      <a href="{% url 'dashboard:contacts' %}" class="text-blue-600 text-xs hover:underline">查看全部</a>
+    </div>
+    {% if recent_contacts %}
+    <div class="divide-y divide-slate-50">
+      {% for contact in recent_contacts %}
+      <a href="{% url 'dashboard:contacts' %}" class="flex items-center gap-3 px-6 py-3 hover:bg-slate-50 transition-colors {% if contact.is_read %}contact-item contact-read{% else %}contact-item contact-unread{% endif %}">
+        <div class="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+          {{ contact.name|first|upper }}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <p class="text-sm font-medium text-slate-800 truncate">{{ contact.name }}</p>
+            {% if not contact.is_read %}
+            <span class="w-2 h-2 bg-red-500 rounded-full flex-shrink-0"></span>
+            {% endif %}
+          </div>
+          <p class="text-xs text-slate-500 truncate">{{ contact.message|truncatechars:40 }}</p>
+        </div>
+        <span class="text-xs text-slate-400 flex-shrink-0">{{ contact.created_at|date:"m-d" }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div id="no-contacts-msg" class="text-center py-8 text-slate-400">
+      <i class="fa-solid fa-inbox text-2xl mb-2"></i>
+      <p class="text-sm">暂无询盘</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- 最新产品 -->
+  <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+      <h3 class="text-base font-semibold text-slate-800">最新产品</h3>
+      <a href="{% url 'dashboard:products' %}" class="text-blue-600 text-xs hover:underline">查看全部</a>
+    </div>
+    {% if recent_products %}
+    <div class="divide-y divide-slate-50">
+      {% for product in recent_products %}
+      <div class="flex items-center gap-3 px-6 py-3 hover:bg-slate-50 transition-colors">
+        <div class="w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center flex-shrink-0">
+          <i class="fa-solid fa-box text-slate-400 text-xs"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <a href="{% url 'dashboard:product_edit' product.pk %}" class="text-sm font-medium text-slate-800 hover:text-blue-600 truncate block">
+            {% with t=product.translations.all %}
+            {% for tr in t %}{% if tr.lang == 'en' %}{{ tr.name }}{% endif %}{% endfor %}
+            {% endwith %}
+            {% if not product.translations.all %}{{ product.slug }}{% endif %}
+          </a>
+          <p class="text-xs text-slate-400">{{ product.category|default:'未分类' }} · {{ product.created_at|date:"m-d" }}</p>
+        </div>
+        {% if product.status == 'active' %}
+        <span class="text-xs text-green-600 bg-green-50 px-2 py-1 rounded-full">上架</span>
+        {% else %}
+        <span class="text-xs text-slate-500 bg-slate-50 px-2 py-1 rounded-full">下架</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-8 text-slate-400">
+      <i class="fa-solid fa-box-open text-2xl mb-2"></i>
+      <p class="text-sm">暂无产品</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 访问与询盘统计 - 双Y轴柱状+折线图
+const inquiryCtx = document.getElementById('inquiryChart').getContext('2d');
+new Chart(inquiryCtx, {
+  type: 'bar',
+  data: {
+    labels: {{ stats.month_labels|safe }},
+    datasets: [
+      {
+        label: '访问量',
+        data: {{ stats.month_visits }},
+        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+        borderRadius: 6,
+        yAxisID: 'y',
+      },
+      {
+        label: '询盘数',
+        data: {{ stats.month_inquiries }},
+        type: 'line',
+        borderColor: '#f97316',
+        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+        borderWidth: 2,
+        pointBackgroundColor: '#f97316',
+        pointRadius: 4,
+        tension: 0.3,
+        yAxisID: 'y1',
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'top', labels: { font: { size: 12 }, usePointStyle: true, padding: 20 } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: {
+        type: 'linear',
+        position: 'left',
+        title: { display: true, text: '访问量' },
+        grid: { color: '#f1f5f9' }
+      },
+      y1: {
+        type: 'linear',
+        position: 'right',
+        title: { display: true, text: '询盘数' },
+        grid: { display: false }
+      }
+    }
+  }
+});
+
+// 本周访问趋势 - 折线图
+const weekCtx = document.getElementById('weekTrendChart').getContext('2d');
+new Chart(weekCtx, {
+  type: 'line',
+  data: {
+    labels: {{ stats.week_labels|safe }},
+    datasets: [{
+      label: '访问量',
+      data: {{ stats.week_visits }},
+      borderColor: '#10b981',
+      backgroundColor: 'rgba(16, 185, 129, 0.1)',
+      borderWidth: 2,
+      pointBackgroundColor: '#10b981',
+      pointRadius: 5,
+      pointHoverRadius: 7,
+      fill: true,
+      tension: 0.4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: {
+        grid: { color: '#f1f5f9' },
+        beginAtZero: true
+      }
+    }
+  }
+});
+
+// 询盘 Tab 切换
+const tabBtns = document.querySelectorAll('.tab-btn');
+const contactItems = document.querySelectorAll('.contact-item');
+const noDataEl = document.getElementById('no-contacts-msg');
+const listContainer = document.querySelector('.contact-item')?.closest('.divide-y');
+
+tabBtns.forEach(btn => {
+  btn.addEventListener('click', function() {
+    const tab = this.dataset.tab;
+
+    // 切换按钮样式
+    const parent = this.closest('.flex.items-center.gap-1');
+    parent.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.remove('bg-white', 'text-slate-800', 'shadow-sm', 'font-medium');
+      b.classList.add('text-slate-500');
+    });
+    this.classList.add('bg-white', 'text-slate-800', 'shadow-sm', 'font-medium');
+    this.classList.remove('text-slate-500');
+
+    // 筛选列表项
+    let visibleCount = 0;
+    contactItems.forEach(item => {
+      const isMatch = (tab === 'unread' && item.classList.contains('contact-unread')) ||
+                      (tab === 'read' && item.classList.contains('contact-read'));
+      item.style.display = isMatch ? 'flex' : 'none';
+      if (isMatch) visibleCount++;
+    });
+
+    // 无内容提示
+    if (listContainer) {
+      listContainer.style.display = visibleCount > 0 ? 'block' : 'none';
+    }
+    if (noDataEl) {
+      noDataEl.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block back_btn %}
+<a href="{% url 'dashboard:accounts' %}" class="topbar-back-btn">
+  <i class="fa-solid fa-arrow-left text-sm"></i>
+</a>
+{% endblock %}
+{% block page_title %}{{ action }}{% endblock %}
+{% block header_actions %}{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <!-- 页面标题栏 -->
+  <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h1 class="text-base font-semibold text-slate-800">{{ action }}</h1>
+      <p class="text-xs text-slate-500">{% if obj %}编辑账号信息{% else %}创建新管理员账号{% endif %}</p>
+    </div>
+    <button type="submit" form="accountForm" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+      <i class="fa-solid fa-check"></i> 保存
+    </button>
+  </div>
+
+  <form method="post" id="accountForm">
+    {% csrf_token %}
+
+    <!-- 账号信息 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-user text-slate-400"></i> 账号信息
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">用户名 <span class="text-red-500">*</span></label>
+          <input type="text" name="username" value="{{ obj.username|default:'' }}" required
+            placeholder="请输入用户名"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">
+            密码 {% if obj %}<span class="text-slate-400 font-normal">（留空不修改）</span>{% else %}<span class="text-red-500">*</span>{% endif %}
+          </label>
+          <input type="password" name="password" {% if not obj %}required{% endif %}
+            placeholder="{% if obj %}留空则不修改密码{% else %}请输入密码{% endif %}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+      </div>
+    </div>
+
+    <!-- 权限设置 -->
+    <div class="px-6 py-5">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-shield-halved text-slate-400"></i> 权限设置
+      </h2>
+      <label class="inline-flex items-center gap-3 cursor-pointer bg-slate-50 rounded-lg px-4 py-3 hover:bg-slate-100 transition-colors">
+        <input type="checkbox" name="is_superuser" {% if obj.is_superuser %}checked{% endif %}
+          class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+        <div>
+          <span class="text-sm font-medium text-slate-700">超级管理员</span>
+          <p class="text-xs text-slate-500 mt-0.5">拥有所有权限，可管理内容和账号</p>
+        </div>
+      </label>
+    </div>
+  </form>
+</div>
+{% endblock %}

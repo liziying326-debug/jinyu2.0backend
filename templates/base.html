@@ -1,0 +1,122 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ current_lang|default:'en' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ site_settings.meta_title|default:"JinYu Advertising Material" }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ site_settings.meta_description|default:"Premium advertising materials manufacturer" }}{% endblock %}">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="{% block og_title %}JinYu Advertising Material{% endblock %}" />
+    <meta property="og:description" content="{% block og_description %}Premium advertising materials manufacturer{% endblock %}" />
+    <meta property="og:type" content="website" />
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- ========== NAVIGATION ========== -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo">
+                <img src="{% static 'images/logo.svg' %}" alt="JinYu" onerror="this.style.display='none'">
+                <span>JINYU</span>
+            </a>
+            <ul class="nav-menu" id="nav-menu">
+                <li class="nav-item"><a href="/" class="nav-link">Home</a></li>
+                <li class="nav-item dropdown">
+                    <a href="/products/" class="nav-link">Products ▾</a>
+                    <div class="dropdown-menu">
+                        {% for cat in categories %}
+                        <a href="/products/#{{ cat.slug }}" class="dropdown-item">{{ cat }}</a>
+                        {% endfor %}
+                    </div>
+                </li>
+                <li class="nav-item"><a href="/about/" class="nav-link">About Us</a></li>
+                <li class="nav-item"><a href="/applications/" class="nav-link">Applications</a></li>
+                <li class="nav-item"><a href="/case-studies/" class="nav-link">Case Studies</a></li>
+                <li class="nav-item"><a href="/news/" class="nav-link">News</a></li>
+                <li class="nav-item"><a href="/contact/" class="nav-link">Contact Us</a></li>
+            </ul>
+            <div class="nav-right">
+                <!-- Social Icons -->
+                <div class="nav-social">
+                    {% for link in social_links %}
+                    <a href="{{ link.url }}" target="_blank" rel="noopener" class="nav-social-icon {{ link.icon }}" title="{{ link.name }}">
+                        {{ link.icon }}
+                    </a>
+                    {% endfor %}
+                </div>
+                <div class="nav-divider"></div>
+                <!-- Language Switcher -->
+                <div class="nav-lang" id="language-switcher">
+                    <select onchange="switchLang(this.value)">
+                        <option value="en" {% if current_lang == 'en' %}selected{% endif %}>EN</option>
+                        <option value="zh" {% if current_lang == 'zh' %}selected{% endif %}>中文</option>
+                        <option value="vi" {% if current_lang == 'vi' %}selected{% endif %}>VI</option>
+                    </select>
+                </div>
+                <!-- Mobile Toggle -->
+                <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu">☰</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========== MAIN CONTENT ========== -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>JINYU</h3>
+                    <p>Premium advertising materials manufacturer. ISO 9001 certified.</p>
+                    <div class="footer-social">
+                        {% for link in social_links %}
+                        <a href="{{ link.url }}" target="_blank" rel="noopener" class="social-icon-link {{ link.icon }}" title="{{ link.name }}">
+                            {{ link.icon }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="footer-col">
+                    <h4>Products</h4>
+                    <ul>
+                        {% for cat in categories %}
+                        <li><a href="/products/#{{ cat.slug }}">{{ cat }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Company</h4>
+                    <ul>
+                        <li><a href="/about/">About Us</a></li>
+                        <li><a href="/case-studies/">Case Studies</a></li>
+                        <li><a href="/news/">News</a></li>
+                        <li><a href="/contact/">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Contact</h4>
+                    <p>📍 D3168, U+Zhigu Industrial Park, Nanhai, Foshan, China</p>
+                    <p>📞 <a href="tel:+8613570441363">+86-13570441363</a></p>
+                    <p>💬 <a href="https://wa.me/8613808828019" target="_blank">WhatsApp</a></p>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Foshan Jin Yu Advertising Material Co., Ltd. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

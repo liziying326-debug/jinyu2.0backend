@@ -1,0 +1,413 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block back_btn %}
+<a href="{% url 'dashboard:cases' %}" class="topbar-back-btn">
+  <i class="fa-solid fa-arrow-left text-sm"></i>
+</a>
+{% endblock %}
+{% block page_title %}编辑案例{% endblock %}
+{% block header_actions %}{% endblock %}
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <!-- 页面标题栏 -->
+  <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h1 class="text-base font-semibold text-slate-800" id="pageTitle">
+        {% if obj %}{% for t in obj.translations.all %}{% if t.lang == 'en' %}{{ t.title }}{% endif %}{% endfor %}{% else %}新增案例{% endif %}
+      </h1>
+      <p class="text-xs text-slate-500">填写英文案例信息</p>
+    </div>
+    <button type="submit" form="caseForm" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+      <i class="fa-solid fa-check"></i> 保存案例
+    </button>
+  </div>
+
+  <form method="post" id="caseForm">
+    {% csrf_token %}
+
+    <!-- 基本信息 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-slate-400"></i> 基本信息
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">SEO 标题</label>
+          <input type="text" name="seo_title_en" value="{% for k,t in trans.items %}{% if k == 'en' %}{{ t.seo_title }}{% endif %}{% endfor %}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="SEO标题（英文）">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">H1 标题</label>
+          <input type="text" name="h1_title_en" value="{% for k,t in trans.items %}{% if k == 'en' %}{{ t.h1_title }}{% endif %}{% endfor %}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="H1标题（英文）">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">地区</label>
+          <input type="text" name="region" value="{{ obj.region|default:'' }}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="如 菲律宾">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">分类</label>
+          <input type="text" name="category" value="{{ obj.category|default:'' }}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="分类名称">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">客户</label>
+          <input type="text" name="client" value="{{ obj.client|default:'' }}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="客户名称（选填）">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">日期</label>
+          <input type="date" name="date"
+            value="{% if obj.date %}{{ obj.date|date:'Y-m-d' }}{% endif %}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+        </div>
+      </div>
+    </div>
+
+    <!-- 案例视频 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-video text-slate-400"></i> 案例视频
+      </h2>
+      <div class="upload-row">
+        {% if obj.video %}
+        <div id="videoPreview" class="preview-item">
+          <video id="videoPlayer" controls></video>
+          <span class="badge">视频</span>
+          <button type="button" class="delete-btn" onclick="removeVideo()">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        {% else %}
+        <label class="upload-area" id="videoUploadArea">
+          <input type="file" accept="video/*" class="hidden" id="videoInput">
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <div class="upload-text">上传</div>
+        </label>
+        {% endif %}
+      </div>
+      <input type="hidden" name="video" id="videoField" value="{{ obj.video|default:'' }}">
+    </div>
+
+    <!-- 案例图片 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-images text-slate-400"></i> 案例图片 <span class="text-xs text-slate-400 font-normal ml-1">（最多6张）</span>
+      </h2>
+      <div class="upload-row">
+        <div id="imagePreviews" class="image-previews">
+          {% if images_full %}
+            {% for img in images_full %}
+            <div class="preview-item">
+              <img src="{{ img }}" alt="案例图片" onerror="this.style.display='none'">
+              <button type="button" class="delete-btn" onclick="removeImage({{ forloop.counter0 }})">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+        <label class="upload-area" id="uploadArea">
+          <input type="file" accept="image/*" multiple class="hidden" id="imgInput">
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <div class="upload-text">上传</div>
+        </label>
+      </div>
+      <input type="hidden" name="images" id="imagesField" value='{{ obj.images|default:"[]" }}'>
+    </div>
+
+    <!-- 案例内容 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-globe text-slate-400"></i> 案例内容（English）
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">前台多语言翻译将以此为基础自动生成</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">标题 <span class="text-red-500">*</span></label>
+          <input type="text" id="fieldTitleEn" name="title_en" required
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="案例标题（英文）">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">内容 <span class="text-red-500">*</span></label>
+          <textarea id="fieldContentEn" name="content_en" required rows="5"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none"
+            placeholder="案例内容（英文）"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- 状态 -->
+    <div class="px-6 py-5">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">状态</label>
+          <select name="status"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500">
+            <option value="draft" {% if obj.status == 'draft' or not obj %}selected{% endif %}>草稿</option>
+            <option value="published" {% if obj.status == 'published' %}selected{% endif %}>已发布</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<style>
+/* 上传区域 - 横向布局（图片和视频共用） */
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+.image-previews {
+  display: contents;
+}
+
+/* 预览卡片 */
+.preview-item {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  flex-shrink: 0;
+}
+.preview-item img,
+.preview-item video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.preview-item .badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 2px 6px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+  border-radius: 4px;
+}
+.preview-item .delete-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.preview-item:hover .delete-btn,
+.preview-item:hover .set-main-btn {
+  opacity: 1;
+}
+.preview-item .set-main-btn {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  padding: 2px 6px;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  font-size: 9px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+/* 上传按钮 */
+.upload-area {
+  width: 100px;
+  height: 100px;
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.upload-area:hover {
+  border-color: #2563eb;
+  background: #f0f5ff;
+}
+.upload-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.upload-icon i {
+  font-size: 14px;
+  color: #9ca3af;
+  transition: color 0.15s;
+}
+.upload-area:hover .upload-icon i {
+  color: #2563eb;
+}
+.upload-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6b7280;
+}
+.upload-area:hover .upload-text {
+  color: #2563eb;
+}
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ========== 图片上传 ==========
+// 从 Django 模板变量初始化图片数组（包含完整 URL）
+let images = {{ obj.images|default:"[]"|safe }};
+let imagesFull = {{ images_full|default:"[]"|safe }};
+
+// 使用完整 URL 初始化
+images = imagesFull;
+
+function renderImages() {
+  const container = document.getElementById('imagePreviews');
+  if (!container) return;
+  container.innerHTML = images.map((url, i) => `
+    <div class="preview-item">
+      <img src="${url}" alt="案例图片${i+1}">
+      ${i === 0 ? '<span class="badge">主图</span>' : ''}
+      <button type="button" class="delete-btn" onclick="removeImage(${i})">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      ${i !== 0 ? `<button type="button" class="set-main-btn" onclick="setMainImage(${i})">设为主图</button>` : ''}
+    </div>`).join('');
+  document.getElementById('imagesField').value = JSON.stringify(images);
+}
+
+function removeImage(i) {
+  images.splice(i, 1);
+  renderImages();
+}
+
+function setMainImage(i) {
+  const img = images.splice(i, 1)[0];
+  images.unshift(img);
+  renderImages();
+}
+
+document.getElementById('imgInput')?.addEventListener('change', async function(e) {
+  const files = Array.from(e.target.files);
+  if (images.length + files.length > 6) {
+    alert('最多只能上传6张图片');
+    this.value = '';
+    return;
+  }
+  for (const file of files) {
+    const fd = new FormData();
+    fd.append('image', file);
+    fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    try {
+      const res = await fetch('/manage/upload/image/', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.url) images.push(data.url);
+    } catch(err) { alert('上传失败: ' + err.message); }
+  }
+  renderImages();
+  this.value = '';
+});
+
+renderImages();
+
+// ========== 视频上传 ==========
+function removeVideo() {
+  document.getElementById('videoField').value = '';
+  const row = document.querySelector('.upload-row');
+  if (row) {
+    row.innerHTML = `<label class="upload-area" id="videoUploadArea">
+      <input type="file" accept="video/*" class="hidden" id="videoInput">
+      <div class="upload-icon">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+      </div>
+      <div class="upload-text">上传</div>
+    </label>`;
+    // 重新绑定事件
+    document.getElementById('videoInput')?.addEventListener('change', handleVideoUpload);
+  }
+}
+
+function handleVideoUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('image', file);  // 复用图片上传接口
+  fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+  fetch('/manage/upload/image/', { method: 'POST', body: fd })
+    .then(res => res.json())
+    .then(data => {
+      if (data.url) {
+        document.getElementById('videoField').value = data.url;
+        const row = document.querySelector('.upload-row');
+        if (row) {
+          row.innerHTML = `<div id="videoPreview" class="preview-item">
+            <video id="videoPlayer" controls></video>
+            <span class="badge">视频</span>
+            <button type="button" class="delete-btn" onclick="removeVideo()">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>`;
+          document.getElementById('videoPlayer').src = data.url;
+        }
+      }
+    })
+    .catch(err => alert('上传失败: ' + err.message));
+  this.value = '';
+}
+
+document.getElementById('videoInput')?.addEventListener('change', handleVideoUpload);
+
+// ========== 回填英文翻译数据 ==========
+const transData = {
+  {% for lang, t in trans.items %}
+  '{{ lang }}': { seo_title: `{{ t.seo_title|default:''|escapejs }}`, h1_title: `{{ t.h1_title|default:''|escapejs }}`, title: `{{ t.title|default:''|escapejs }}`, content: `{{ t.content|default:''|escapejs }}` },
+  {% endfor %}
+};
+(function() {
+  const en = transData['en'] || {};
+  const titleInp = document.getElementById('fieldTitleEn');
+  const contentInp = document.getElementById('fieldContentEn');
+  if (titleInp && en.title) titleInp.value = en.title;
+  if (contentInp && en.content) contentInp.value = en.content;
+})();
+</script>
+{% endblock %}

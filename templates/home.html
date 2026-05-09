@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Foshan Jin Yu Advertising Material Co., Ltd{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <h1>Premium Advertising Materials</h1>
+        <p>ISO 9001 certified manufacturer with 15+ years of export experience</p>
+        <div class="hero-buttons">
+            <a href="/products/" class="btn btn-primary">View Products</a>
+            <a href="/contact/" class="btn btn-outline">Get Quote</a>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Products -->
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">Featured Products</h2>
+        <div class="product-grid">
+            {% for product in featured_products %}
+            <a href="/products/{{ product.slug }}/" class="product-card">
+                {% if product.images %}
+                <img src="{{ product.images.0 }}" alt="{{ product }}" loading="lazy">
+                {% endif %}
+                <h3>{{ product }}</h3>
+            </a>
+            {% empty %}
+            <p>No products yet. Add products via the admin panel.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Categories -->
+<section class="section section-alt">
+    <div class="container">
+        <h2 class="section-title">Product Categories</h2>
+        <div class="category-grid">
+            {% for cat in categories %}
+            <a href="/products/#{{ cat.slug }}" class="category-card">
+                <h3>{{ cat }}</h3>
+            </a>
+            {% empty %}
+            <p>No categories yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Latest News -->
+{% if latest_news %}
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">Latest News</h2>
+        <div class="news-grid">
+            {% for item in latest_news %}
+            <a href="/news/{{ item.slug }}/" class="news-card">
+                {% if item.image %}
+                <img src="{{ item.image.url }}" alt="" loading="lazy">
+                {% endif %}
+                <h3>{{ item }}</h3>
+                <span class="news-date">{{ item.published_at|date:"M d, Y" }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

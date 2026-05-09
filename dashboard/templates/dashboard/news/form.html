@@ -1,0 +1,284 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block back_btn %}
+<a href="{% url 'dashboard:news' %}" class="topbar-back-btn">
+  <i class="fa-solid fa-arrow-left text-sm"></i>
+</a>
+{% endblock %}
+{% block page_title %}{{ action }}{% endblock %}
+{% block header_actions %}{% endblock %}
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+{% endblock %}
+{% block content %}
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <!-- 页面标题栏 -->
+  <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div>
+      <h1 class="text-base font-semibold text-slate-800">{{ obj|default:"新增" }}</h1>
+      <p class="text-xs text-slate-500">填写资讯内容</p>
+    </div>
+    <button type="submit" form="newsForm" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+      <i class="fa-solid fa-check"></i> 保存
+    </button>
+  </div>
+
+  <form method="post" id="newsForm" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <!-- 封面图集 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-images text-slate-400"></i> 新闻封面图（最多6张，第一张为主图）
+      </h2>
+      <div class="gallery-upload-row" id="galleryRow">
+        <div id="galleryPreviews" class="gallery-previews">
+          <!-- 动态渲染 -->
+        </div>
+        <label class="upload-area {% if obj.images|length >= 6 %}opacity-50 pointer-events-none{% endif %}" id="galleryUploadArea">
+          <input type="file" accept="image/*" class="hidden" id="galleryInput">
+          <div class="upload-icon">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+          </div>
+          <div class="upload-text">上传</div>
+        </label>
+      </div>
+      <input type="hidden" name="images" id="galleryField" value="{{ obj.images|default:'[]'|escapejs }}">
+    </div>
+
+    <!-- 资讯内容 -->
+    <div class="px-6 py-5 border-b border-slate-100">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-pen-nib text-slate-400"></i> 资讯内容（English）
+      </h2>
+      <p class="text-xs text-slate-500 mb-4">前台多语言翻译将以此为基础自动生成</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">SEO标题 (SEO Title)</label>
+          <input type="text" name="seo_title_en" value="{{ trans.en.seo_title|default:'' }}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="用于搜索引擎优化">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">H1大标题 (H1 Title)</label>
+          <input type="text" name="h1_title_en" value="{{ trans.en.h1_title|default:'' }}"
+            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            placeholder="页面顶部大标题">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1.5">正文详情 (Content)</label>
+          <div id="editor-en" style="height:280px;border:1px solid #e2e8f0;border-radius:8px;"></div>
+          <textarea name="content_en" id="content-en" class="hidden">{{ trans.en.content|default:'' }}</textarea>
+        </div>
+      </div>
+      <!-- 隐藏字段存储其他语言 -->
+      <input type="hidden" name="title_en" value="{{ trans.en.title|default:'' }}">
+      <input type="hidden" name="title_zh" value="{{ trans.zh.title|default:'' }}">
+      <input type="hidden" name="title_vi" value="{{ trans.vi.title|default:'' }}">
+      <input type="hidden" name="seo_title_zh" value="{{ trans.zh.seo_title|default:'' }}">
+      <input type="hidden" name="seo_title_vi" value="{{ trans.vi.seo_title|default:'' }}">
+      <input type="hidden" name="h1_title_zh" value="{{ trans.zh.h1_title|default:'' }}">
+      <input type="hidden" name="h1_title_vi" value="{{ trans.vi.h1_title|default:'' }}">
+      <input type="hidden" name="summary_en" value="{{ trans.en.summary|default:'' }}">
+      <input type="hidden" name="summary_zh" value="{{ trans.zh.summary|default:'' }}">
+      <input type="hidden" name="summary_vi" value="{{ trans.vi.summary|default:'' }}">
+      <input type="hidden" name="content_zh" id="content-zh" class="hidden">
+      <input type="hidden" name="content_vi" id="content-vi" class="hidden">
+    </div>
+
+    <!-- 其他语言内容 -->
+    {% if trans.zh.title or trans.vi.title %}
+    <div class="px-6 py-5">
+      <h2 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-language text-slate-400"></i> 其他语言内容（自动翻译）
+      </h2>
+      <div class="grid grid-cols-1 gap-4">
+        {% if trans.zh.title %}
+        <div class="p-4 bg-slate-50 rounded-lg">
+          <div class="text-xs font-medium text-slate-500 mb-1">中文</div>
+          <div class="text-sm text-slate-800">{{ trans.zh.title }}</div>
+          {% if trans.zh.seo_title %}<div class="text-xs text-slate-400 mt-1">SEO: {{ trans.zh.seo_title }}</div>{% endif %}
+          {% if trans.zh.h1_title %}<div class="text-xs text-slate-400">H1: {{ trans.zh.h1_title }}</div>{% endif %}
+        </div>
+        {% endif %}
+        {% if trans.vi.title %}
+        <div class="p-4 bg-slate-50 rounded-lg">
+          <div class="text-xs font-medium text-slate-500 mb-1">Tiếng Việt</div>
+          <div class="text-sm text-slate-800">{{ trans.vi.title }}</div>
+          {% if trans.vi.seo_title %}<div class="text-xs text-slate-400 mt-1">SEO: {{ trans.vi.seo_title }}</div>{% endif %}
+          {% if trans.vi.h1_title %}<div class="text-xs text-slate-400">H1: {{ trans.vi.h1_title }}</div>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ========== 封面图集 ==========
+let galleryImages = {{ obj.images|default:'[]'|escapejs }};
+const MAX_IMAGES = 6;
+
+function renderGallery() {
+  const container = document.getElementById('galleryPreviews');
+  const field = document.getElementById('galleryField');
+  const uploadArea = document.getElementById('galleryUploadArea');
+
+  if (galleryImages.length === 0) {
+    container.innerHTML = '';
+  } else {
+    container.innerHTML = galleryImages.map((url, idx) => `
+      <div class="gallery-item ${idx === 0 ? 'main-image' : ''}">
+        <img src="${url}" alt="封面图${idx + 1}">
+        <button type="button" class="delete-btn" onclick="removeGalleryImage(${idx})">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        ${idx === 0 ? '<span class="main-badge">主图</span>' : ''}
+      </div>
+    `).join('');
+  }
+  field.value = JSON.stringify(galleryImages);
+  uploadArea.classList.toggle('opacity-50-pointer-events-none', galleryImages.length >= MAX_IMAGES);
+}
+
+function removeGalleryImage(idx) {
+  galleryImages.splice(idx, 1);
+  renderGallery();
+}
+
+document.getElementById('galleryInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file || galleryImages.length >= MAX_IMAGES) return;
+  const formData = new FormData();
+  formData.append('image', file);
+  formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+  try {
+    const res = await fetch('/manage/upload/image/', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.url) {
+      galleryImages.push(data.url);
+      renderGallery();
+    }
+  } catch(err) { alert('上传失败: ' + err.message); }
+  this.value = '';
+});
+
+renderGallery();
+
+// ========== 富文本编辑器 ==========
+const editor = new Quill('#editor-en', {
+  theme: 'snow',
+  modules: {
+    toolbar: [[{header:[1,2,3,false]}],'bold','italic','underline',{list:'ordered'},{list:'bullet'},'link','image','clean']
+  }
+});
+
+// 填充已有内容
+{% if trans.en.content %}
+editor.root.innerHTML = {{ trans.en.content|escapejs }};
+{% endif %}
+
+document.getElementById('newsForm').addEventListener('submit', function() {
+  document.getElementById('content-en').value = editor.root.innerHTML;
+});
+</script>
+
+<style>
+/* 图集上传区域 */
+.gallery-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+.gallery-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.gallery-item {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  flex-shrink: 0;
+}
+.gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery-item.main-image {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37,99,235,0.2);
+}
+.gallery-item .delete-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.gallery-item:hover .delete-btn { opacity: 1; }
+.gallery-item .main-badge {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* 上传按钮 */
+.upload-area {
+  width: 100px;
+  height: 100px;
+  border: 2px dashed #d1d5db;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.upload-area:hover { border-color: #2563eb; background: #f0f5ff; }
+.upload-icon {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: #fff; border: 2px solid #e5e7eb;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
+}
+.upload-icon i { font-size: 14px; color: #9ca3af; transition: color 0.15s; }
+.upload-area:hover .upload-icon i { color: #2563eb; }
+.upload-text { font-size: 12px; font-weight: 500; color: #6b7280; }
+.upload-area:hover .upload-text { color: #2563eb; }
+
+.opacity-50-pointer-events-none {
+  opacity: 0.5;
+  pointer-events: none;
+}
+</style>
+{% endblock %}

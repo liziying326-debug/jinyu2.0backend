@@ -1,0 +1,83 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block back_btn %}
+<a href="{% url 'dashboard:categories' %}" class="topbar-back-btn">
+  <i class="fa-solid fa-arrow-left text-sm"></i>
+</a>
+{% endblock %}
+{% block page_title %}{{ action }}{% endblock %}
+{% block header_actions %}{% endblock %}
+{% block content %}
+<div class="max-w-2xl">
+  <form method="post" class="space-y-6">
+    {% csrf_token %}
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
+      <h3 class="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-blue-500"></i> 基本信息
+      </h3>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">Slug <span class="text-red-500">*</span></label>
+          <input type="text" name="slug" value="{{ obj.slug|default:'' }}" required
+            class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">图标名</label>
+          <input type="text" name="icon" value="{{ obj.icon|default:'' }}"
+            class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="如 banner">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1.5">排序</label>
+          <input type="number" name="order" value="{{ obj.order|default:0 }}" min="0"
+            class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div class="flex items-end pb-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" name="is_active" {% if obj.is_active or not obj %}checked{% endif %}
+              class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+            <span class="text-sm text-slate-600">启用</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+      <h3 class="text-sm font-semibold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-language text-blue-500"></i> 分类名称（多语言）
+      </h3>
+      <div class="grid grid-cols-1 gap-3">
+        {% for lang in langs %}
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-medium text-slate-500 w-20 flex-shrink-0">{{ lang_names|default:lang }} ({{ lang }})</span>
+          <input type="text" name="name_{{ lang }}"
+            value="{% for k,t in trans.items %}{% if k == lang %}{{ t.name }}{% endif %}{% endfor %}"
+            class="flex-1 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="{{ lang }} 分类名">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="flex gap-3">
+      <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl transition-colors flex items-center gap-2">
+        <i class="fa-solid fa-floppy-disk"></i> 保存
+      </button>
+      <a href="{% url 'dashboard:categories' %}" class="text-slate-600 px-6 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors text-sm">取消</a>
+    </div>
+  </form>
+</div>
+
+{% block extra_js %}
+<script>
+const transData = {
+  {% for lang, t in trans.items %}
+  '{{ lang }}': '{{ t.name|escapejs }}',
+  {% endfor %}
+};
+for (const [lang, name] of Object.entries(transData)) {
+  const inp = document.querySelector(`[name="name_${lang}"]`);
+  if (inp) inp.value = name;
+}
+</script>
+{% endblock %}
+{% endblock %}
